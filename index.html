@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://rextherunt77.github.io/wodgrind/">
 <meta property="og:image" content="https://rextherunt77.github.io/wodgrind/icons/icon-512.png">
 <meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
-<!-- WODGrind 0.2.11: built by tools/build.py from src/app.html -->
+<!-- WODGrind 0.2.12: built by tools/build.py from src/app.html -->
 <script>window.GRIND_APP="wg";</script>
 <script>
 /* REPGrind family diagnostics (REPGrind + WODGrind). Keeps the last 300 log lines on the phone;
@@ -123,6 +123,8 @@ input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--acc)}
 .wodbig{font-size:52px;font-weight:800;letter-spacing:10px;text-align:center;color:var(--acc);font-variant-numeric:tabular-nums;margin:4px 0}
 input.code{width:110px;text-transform:uppercase;letter-spacing:6px;font-weight:800;font-size:22px;text-align:center}
 #wodBadge{display:none;white-space:nowrap;padding:3px 9px;border-radius:10px;background:var(--acc);color:var(--ink);font-weight:700;font-size:12px;min-height:0}
+#tour{position:fixed;inset:0;z-index:60}#tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);border:2px solid var(--acc);transition:all .25s;pointer-events:none}
+#tourBox{position:fixed;left:12px;right:12px;background:#1b2027;border:1px solid var(--acc);border-radius:14px;padding:14px;font-size:15px;line-height:1.45}#tourBox .tb{display:flex;justify-content:space-between;align-items:center;margin-top:10px}#tourBox small{color:var(--mut)}#tourBox button{padding:10px 16px}
 .pane{display:none}.pane.on{display:block}
 #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;background:#14171c;border-top:1px solid #262c35;padding-bottom:env(safe-area-inset-bottom)}
 #tabbar button{flex:1;background:none;border-radius:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#6b737d;padding:0}
@@ -280,7 +282,7 @@ input.code{width:110px;text-transform:uppercase;letter-spacing:6px;font-weight:8
   </div>
   <div class="card">
     <h2 id="hHelp"></h2>
-    <div class="row"><a id="helpLink" class="btnlink" target="_blank" rel="noopener"></a></div>
+    <div class="row"><a id="helpLink" class="btnlink" target="_blank" rel="noopener"></a><button id="tourAgain"></button></div>
     <p class="note" id="about" style="margin-top:12px"></p>
   </div>
 </section>
@@ -318,7 +320,7 @@ ${nt}`;Ze.test(B)&&(We(j),j=setTimeout(Ce,Eu),Xe(j))},Oe=()=>{h.iceGatheringStat
 <script>
 "use strict";
 const dlog=m=>{ try{ GrindDiag.log(m); }catch(e){} };   // diagnostics: src/diag.js (shared with REPGrind)
-const VERSION = "0.2.11";
+const VERSION = "0.2.12";
 
 /* ================= texts ================= */
 const TX = {
@@ -347,6 +349,7 @@ const TX = {
     apps:"REPGrind apps", appsNote:"WODGrind, REPGrind and METGrind work side by side. Switch with the squares button at the top.",
     openRep:"Open REPGrind", openMet:"Open METGrind (beta)", metD:"Camera counts your metcon", repD:"Rep counter – count reps, results, export", wodD:"Workout timer for coaches",
     // WOD Code
+    tNext:"Next", tSkip:"Skip", tDone:"Done", tAgain:"Show the tour again",
     wIntro:"Athletes follow this clock on their own phones – at the ski ergs, the rower or across the gym. A tablet or TV can join the same way.",
     wCreate:"Create WOD Code (I'm the coach)", wCodePh:"Code", wJoin:"Join",
     wCoach:"Athletes: open WODGrind → WOD Code, type this code and tap Join.",
@@ -383,6 +386,7 @@ const TX = {
     bugGh:"Ilmoita GitHubissa", bugCopy:"Kopioi ilmoitus", bugClear:"Tyhjennä loki", bugLines:n=>n===1?"lokissa 1 rivi":`lokissa ${n} riviä`, bugCopied:"Ilmoitus kopioitu", bugWhat:"Mitä tapahtui? (kirjoita tähän)",
     apps:"REPGrind-sovellukset", appsNote:"WODGrind, REPGrind ja METGrind toimivat rinnakkain. Vaihda yläreunan neliöpainikkeesta.",
     openRep:"Avaa REPGrind", openMet:"Avaa METGrind (beta)", metD:"Kamera laskee metconin toistot", repD:"Toistolaskuri – toistot, tulokset, vienti", wodD:"Treeniajastin valmentajille",
+    tNext:"Seuraava", tSkip:"Ohita", tDone:"Valmis", tAgain:"Näytä esittely uudelleen",
     wIntro:"Urheilijat seuraavat tätä kelloa omilla puhelimillaan – hiihtolaitteilla, soutulaitteella tai salin toisella puolella. Tabletti tai TV liittyy samalla tavalla.",
     wCreate:"Luo WOD-koodi (olen valmentaja)", wCodePh:"Koodi", wJoin:"Liity",
     wCoach:"Urheilijat: avaa WODGrind → WOD-koodi, kirjoita tämä koodi ja paina Liity.",
@@ -477,7 +481,7 @@ function renderSetup(){
   $("uiLang").value=S.lang; $("hSound").textContent=t("sound"); $("lVoice").textContent=t("voice"); $("lBeep").textContent=t("beep");
   $("vOn").checked=S.voice; $("bOn").checked=S.beep; $("voiceNote").textContent=t("voiceNote"); $("bTest").textContent=t("test");
   $("hCd").textContent=t("cd"); $("cdSel").value=String(S.countdown);
-  $("hHelp").textContent=t("help"); $("helpLink").textContent=t("helpLink"); $("helpLink").href=`help/${S.lang}.html`;
+  $("hHelp").textContent=t("help"); $("helpLink").textContent=t("helpLink"); $("helpLink").href=`help/${S.lang}.html`; $("tourAgain").textContent=t("tAgain");
   $("about").textContent=fill(t("about"),VERSION);
   $("hApps").textContent=t("apps"); $("appsNote").textContent=t("appsNote"); $("appsRepT").textContent=t("openRep"); $("appsRep").href=REP_URL; $("appsMetT").textContent=t("openMet"); $("appsMet").href=MET_URL;
   $("hBug").textContent=t("bug"); $("bugNote").textContent=t("bugNote"); $("bugGh").textContent=t("bugGh");
@@ -830,6 +834,7 @@ function renderWod(){
 /* ================= What's new and update notice (as in REPGrind) =================
    NEWS: newest first, [version, English lines, Finnish lines]. Keep it in step with CHANGELOG.md. */
 const NEWS=[
+  ["0.2.12",["A short tour shows new users around; Setup has the tour again."],["Lyhyt esittely opastaa uudet käyttäjät; Asetuksissa se on uudelleen nähtävissä."]],
   ["0.2.11",["METGrind (beta) is in the apps menu and in Setup: the phone camera counts the reps of a metcon."],["METGrind (beta) on sovellusvalikossa ja Asetuksissa: puhelimen kamera laskee metconin toistot."]],
   ["0.2.10",["What's new shows the 3 latest updates; older ones open with Show older versions."],["Uutta-luettelo näyttää 3 uusinta päivitystä; vanhemmat avautuvat Näytä vanhemmat versiot -painikkeesta."]],
   ["0.2.9",["The rep counter app is now called REPGrind everywhere (in the apps menu, Setup and the user guide), matching WODGrind and METGrind."],["Toistolaskurisovelluksen nimi on nyt kaikkialla REPGrind (sovellusvalikossa, asetuksissa ja käyttöohjeessa), kuten WODGrind ja METGrind."]],
@@ -879,6 +884,29 @@ function vShow(){
 $("updGo").onclick=()=>location.reload();
 $("updLater").onclick=()=>{ try{ localStorage.setItem("wg_vskip",updV); }catch(e){} vShow(); };
 setTimeout(vCheck,4000); setInterval(vCheck,600000); setInterval(vShow,5000);
+// ---------- a short tour on the first visit ----------
+const WG_FIRST=(()=>{ try{ return !localStorage.getItem("wg_seenv")&&!localStorage.getItem("wg_tour"); }catch(e){ return false; } })();
+const TOUR=[
+ ["timer","#modes","Pick the timer: count up, count down, EMOM, AMRAP or Tabata.","Valitse ajastin: ylös- tai alaslaskenta, EMOM, AMRAP tai Tabata."],
+ ["timer","#params","Set the time, rounds and rest here. The total shows below.","Aseta aika, kierrokset ja lepo tässä. Kokonaisaika näkyy alla."],
+ ["timer","#bStart","Start the clock. It fills the screen, so the whole gym can see it. Pause is one tap, Stop needs two.","Käynnistä kello. Se täyttää näytön, joten koko sali näkee sen. Tauko on yksi napautus, Lopeta vaatii kaksi."],
+ ["wod","#wodCard","WOD Code: make a code and athletes follow your clock on their own phones, or join a coach's code.","WOD-koodi: luo koodi, niin urheilijat seuraavat kelloasi omilla puhelimillaan, tai liity valmentajan koodilla."],
+ ["timer","#bApps","The apps button switches between the Grind apps: REPGrind makes the workout, WODGrind times it, METGrind counts reps with the camera (beta).","Sovellusnappi vaihtaa Grind-sovellusten välillä: REPGrind tekee treenin, WODGrind ajastaa sen, METGrind laskee toistot kameralla (beta)."],
+ ["setup","#helpLink","The guide is here, and you can see this tour again. Have a good WOD!","Opas on täällä, ja tämän esittelyn voi katsoa uudelleen. Hyvää treeniä!"]];
+function tour(){ let i=0; const ov=document.createElement("div"); ov.id="tour";
+  ov.innerHTML='<div id="tourHole"></div><div id="tourBox"><div id="tourT"></div><div class="tb"><small id="tourN"></small><span><button id="tourSkip">'+t("tSkip")+'</button> <button id="tourNext" class="p">'+t("tNext")+'</button></span></div></div>';
+  document.body.appendChild(ov); const end=()=>{ ov.remove(); showTab("timer"); try{ localStorage.setItem("wg_tour","1"); }catch(e){} };
+  function step(){ const s0=TOUR[i]; if(!s0) return end(); showTab(s0[0]);
+    setTimeout(()=>{ const el=document.querySelector(s0[1]); if(!el||!el.getBoundingClientRect().width){ i++; return step(); }
+      el.scrollIntoView({block:"center"});
+      setTimeout(()=>{ const r=el.getBoundingClientRect(),h=$("tourHole"),b=$("tourBox");
+        h.style.left=(r.left-6)+"px"; h.style.top=(r.top-6)+"px"; h.style.width=(r.width+12)+"px"; h.style.height=(r.height+12)+"px";
+        $("tourT").textContent=S.lang==="fi"?s0[3]:s0[2]; $("tourN").textContent=(i+1)+" / "+TOUR.length; $("tourNext").textContent=t(i==TOUR.length-1?"tDone":"tNext");
+        const below=r.bottom+170<innerHeight; b.style.top=below?(r.bottom+14)+"px":""; b.style.bottom=below?"":(innerHeight-r.top+14)+"px"; },250); },120); }
+  $("tourNext").onclick=()=>{ i++; step(); }; $("tourSkip").onclick=end; step(); }
+$("tourAgain").onclick=()=>{ showTab("timer"); setTimeout(tour,200); };
+window.WG_TOUR=tour;
+setTimeout(()=>{ if(WG_FIRST&&!$("clock").classList.contains("on")) tour(); },1800);
 // once after an update: What's new (a first visit gets nothing)
 setTimeout(()=>{ let seen=""; try{ seen=localStorage.getItem("wg_seenv")||""; localStorage.setItem("wg_seenv",VERSION); }catch(e){}
   if(!seen||seen===VERSION) return;
