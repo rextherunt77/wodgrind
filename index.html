@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://rextherunt77.github.io/wodgrind/">
 <meta property="og:image" content="https://rextherunt77.github.io/wodgrind/icons/icon-512.png">
 <meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
-<!-- WODGrind 0.2.12: built by tools/build.py from src/app.html -->
+<!-- WODGrind 0.3.0: built by tools/build.py from src/app.html -->
 <script>window.GRIND_APP="wg";</script>
 <script>
 /* REPGrind family diagnostics (REPGrind + WODGrind). Keeps the last 300 log lines on the phone;
@@ -303,7 +303,7 @@ input.code{width:110px;text-transform:uppercase;letter-spacing:6px;font-weight:8
 
 <nav id="tabbar">
   <button data-t="timer" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg><span id="tabTimer"></span></button>
-  <button data-t="wod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.3 4.5 2.5 4.5 5.3"/></svg><span id="tabWod"></span></button>
+  <button data-t="wod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span id="tabWod"></span></button>
   <button data-t="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span id="tabSetup"></span></button>
 </nav>
 
@@ -320,7 +320,7 @@ ${nt}`;Ze.test(B)&&(We(j),j=setTimeout(Ce,Eu),Xe(j))},Oe=()=>{h.iceGatheringStat
 <script>
 "use strict";
 const dlog=m=>{ try{ GrindDiag.log(m); }catch(e){} };   // diagnostics: src/diag.js (shared with REPGrind)
-const VERSION = "0.2.12";
+const VERSION = "0.3.0";
 
 /* ================= texts ================= */
 const TX = {
@@ -338,7 +338,7 @@ const TX = {
     pause:"Pause", resume:"Resume", stop:"Stop", stopAgain:"Tap again", back:"Back", again:"Again", leave:"Leave",
     getReady:"Get ready", workP:"Work", restP:"Rest", paused:"Paused", done:"Finish", interval:"Interval", round:"Round", left:"left", cap2:"cap",
     waiting:"Waiting for the coach", waitSub:"The clock starts when the coach presses Start.",
-    lost:"Connection to the coach lost – the clock keeps running", noCoach:"no connection", sndTap:"Tap to turn on the sound",
+    lost:"Connection to the coach lost – the clock keeps running", noCoach:"no connection", bCoach:"COACH", bAthlete:"ATHLETE", sndTap:"Tap to turn on the sound",
     sound:"Sound", voice:"Voice cues (female voice)", beep:"Beeps",
     voiceNote:"Says 5-4-3-2-1, Go, Rest, rounds, minutes left and Finish in the app language. On iPhone turn off silent mode.",
     test:"Test sound", cd:"Start countdown", help:"Help", helpLink:"Open the guide",
@@ -355,7 +355,7 @@ const TX = {
     wCoach:"Athletes: open WODGrind → WOD Code, type this code and tap Join.",
     wShare:"Share invite", wEnd:"End WOD Code", wConnecting:"Connecting to the relays…", wFinding:"Looking for the coach's phone…", relaysN:(n,m)=>`relays ${Math.max(0,n)}/${m}`,
     wPeers:n=> n===0 ? "No one has joined yet." : n===1 ? "1 phone connected." : `${n} phones connected.`,
-    wBad:"Type the 4-character code.", wRelay:"Could not reach the relays. Check the internet connection.",
+    wBad:"Type the 4-character code.", wRCode:"That is a REPGrind code. Join it in the REPGrind app.", wRelay:"Could not reach the relays. Check the internet connection.",
     wNoP2P:"WOD Code is not available in this browser.", copied:"Invite copied",
     invite:"Join my WOD on WODGrind: code {0}",
     // speech
@@ -376,7 +376,7 @@ const TX = {
     pause:"Tauko", resume:"Jatka", stop:"Lopeta", stopAgain:"Paina uudelleen", back:"Takaisin", again:"Uudelleen", leave:"Poistu",
     getReady:"Valmistaudu", workP:"Työ", restP:"Lepo", paused:"Tauko", done:"Valmis", interval:"Jakso", round:"Kierros", left:"jäljellä", cap2:"aikaraja",
     waiting:"Odotetaan valmentajaa", waitSub:"Kello käynnistyy, kun valmentaja painaa Aloita.",
-    lost:"Yhteys valmentajaan katkesi – kello jatkaa käyntiä", noCoach:"ei yhteyttä", sndTap:"Kosketa, niin äänet tulevat päälle",
+    lost:"Yhteys valmentajaan katkesi – kello jatkaa käyntiä", noCoach:"ei yhteyttä", bCoach:"VALMENTAJA", bAthlete:"URHEILIJA", sndTap:"Kosketa, niin äänet tulevat päälle",
     sound:"Äänet", voice:"Puhutut vihjeet (naisääni)", beep:"Äänimerkit",
     voiceNote:"Sanoo 5-4-3-2-1, Nyt, Lepo, kierrokset, jäljellä olevat minuutit ja Valmis sovelluksen kielellä. iPhonessa äänetön tila pois.",
     test:"Testaa ääni", cd:"Aloituslaskenta", help:"Ohje", helpLink:"Avaa käyttöohje",
@@ -392,7 +392,7 @@ const TX = {
     wCoach:"Urheilijat: avaa WODGrind → WOD-koodi, kirjoita tämä koodi ja paina Liity.",
     wShare:"Jaa kutsu", wEnd:"Lopeta WOD-koodi", wConnecting:"Yhdistetään välityspalvelimiin…", wFinding:"Etsitään valmentajan puhelinta…", relaysN:(n,m)=>`välityspalvelimet ${Math.max(0,n)}/${m}`,
     wPeers:n=> n===0 ? "Kukaan ei ole vielä liittynyt." : n===1 ? "1 puhelin yhdistetty." : `${n} puhelinta yhdistetty.`,
-    wBad:"Kirjoita 4-merkkinen koodi.", wRelay:"Välityspalvelimiin ei saatu yhteyttä. Tarkista nettiyhteys.",
+    wBad:"Kirjoita 4-merkkinen koodi.", wRCode:"Tämä on REPGrind-koodi. Liity siihen REPGrind-sovelluksessa.", wRelay:"Välityspalvelimiin ei saatu yhteyttä. Tarkista nettiyhteys.",
     wNoP2P:"WOD-koodi ei toimi tässä selaimessa.", copied:"Kutsu kopioitu",
     invite:"Liity treeniini WODGrindissa: koodi {0}",
     sGo:"Nyt!", sRest:"Lepo", sFinish:"Valmis!", sHalf:"Puolivälissä", s1min:"Minuutti jäljellä", s30:"Kolmekymmentä sekuntia", s10:"Kymmenen sekuntia",
@@ -558,7 +558,7 @@ function openClock(){
   R.on=true; $("clock").classList.add("on"); awake();
   try{ const d=document.documentElement; if(d.requestFullscreen&&!document.fullscreenElement) d.requestFullscreen().catch(()=>{}); }catch(e){}
   const code=R.role==="coach"?S.hostCode:Wod.code;
-  $("cTag").textContent=code?"WOD "+code:""; $("cTag").style.display=code?"":"none";
+  $("cTag").textContent=code?roleBadge():""; $("cTag").style.display=code?"":"none";
   cancelAnimationFrame(R.raf); clearInterval(R.iv);
   const loop=()=>{ tick(); R.raf=requestAnimationFrame(loop); }; loop(); R.iv=setInterval(tick,100);
 }
@@ -577,7 +577,13 @@ function startWorkout(){
 $("bStart").onclick=startWorkout;
 
 function setCls(c){ const el=$("clock"); if(el.dataset.c!==c){ el.dataset.c=c; el.className="on "+c; } }
-function athTag(){ if(R.role!=="athlete") return; const tg=$("cTag"), w=!!Wod.lost; tg.classList.toggle("warn",w); tg.textContent="WOD "+Wod.code+(w?" ⚠ "+t("noCoach"):""); }
+// role badge, as in REPGrind: COACH W7RK · 2 (athletes online), ATHLETE W7RK ✓ (… while looking for the coach)
+function roleBadge(){
+  if(Wod.role==="coach") return t("bCoach")+" "+Wod.code+" · "+Wod.athletes();
+  if(Wod.role==="athlete") return t("bAthlete")+" "+Wod.code+" "+(Wod.lost?"⚠ "+t("noCoach"):Wod.coachPeer?"✓":"…");
+  return "";
+}
+function athTag(){ const tg=$("cTag"); if(!Wod.role||tg.style.display==="none") return; tg.classList.toggle("warn",Wod.role==="athlete"&&!!Wod.lost); const b=roleBadge(); if(tg.textContent!==b) tg.textContent=b; }
 function tick(){
   if(!R.on) return;
   athTag();
@@ -686,7 +692,10 @@ $("clock").addEventListener("pointerdown",()=>{ if($("sndTap").classList.contain
 const RELAYS=["wss://relay.primal.net","wss://relay.nostr.net","wss://relay.snort.social","wss://nostr-pub.wellorder.net","wss://relay.ditto.pub",
   "wss://relay.angor.io","wss://relay.nostrhub.fr","wss://nostr-01.yakihonne.com","wss://nostr.hifish.org","wss://fanfares.nostr1.com"];
 const APP_ID="wodgrind-wodcode-v1", CODE_CH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newCode=()=>{ const a=new Uint32Array(4); crypto.getRandomValues(a); return [...a].map(x=>CODE_CH[x%CODE_CH.length]).join(""); };
+// WODGrind codes start with W, REPGrind codes with R (shared rule, see wodcode-shared-handoff). Old codes keep working.
+const newCode=()=>{ const a=new Uint32Array(3); crypto.getRandomValues(a); return "W"+[...a].map(x=>CODE_CH[x%CODE_CH.length]).join(""); };
+// same normalising as REPGrind: upper case, letters and digits only, O -> 0, I -> 1, 4 characters
+const normCode=r=>(r||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/O/g,"0").replace(/I/g,"1").slice(0,4);
 
 // transport: Trystero, or a BroadcastChannel stand-in for testing in one browser.
 // Both give: send(action,data,to?), on(action,f(data,peer)), onJoin, onLeave, onErr, leave.
@@ -752,7 +761,7 @@ const Wod={
     this.timer=setInterval(()=>{
       if(!this.net) return;
       if(Date.now()-(this.relayLogAt||0)>30000){ this.relayLogAt=Date.now(); dlog(this.role+" relays "+this.relays()+"/"+RELAYS.length+(this.role==="coach"?" athletes "+this.athletes():" coach "+(this.coachPeer?"yes":"no"))); }
-      if(this.role==="coach"){ this.publish(); if(document.querySelector('.pane.on[data-t="wod"]')) renderWod(); }
+      if(this.role==="coach"){ this.publish(); if(document.querySelector('.pane.on[data-t="wod"]')) renderWod(); else { const bd=$("wodBadge"); bd.textContent=roleBadge(); } }
       else if(this.role==="athlete"){
         if(!this.coachPeer){ n.send("hello",{app:"wodgrind",v:1,aid:this.aid});
           if(Date.now()-this.joinedAt>15000){ const wl=this.lost, ls=this.lastSt; this.connect(this.code,"athlete"); this.lost=wl; this.lastSt=ls; dlog("rejoin: coach not found in 15 s"); return; }
@@ -768,8 +777,9 @@ const Wod={
   end(){ if(this.role==="coach"&&this.net) this.net.send("st",{app:"wodgrind",v:1,st:"end",sent:Date.now()});
     setTimeout(()=>this.leaveNet(),400); S.hostCode=""; save(); this.role=""; this.code=""; renderWod(); renderTimer(); },
   join(raw){
-    const code=(raw||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const code=normCode(raw);
     if(code.length!==4){ this.err=t("wBad"); renderWod(); return; }
+    if(code[0]==="R"){ this.err=t("wRCode"); dlog("join refused: "+code+" is a REPGrind code"); renderWod(); return; }
     if(!this.connect(code,"athlete")) return;
     R.role="athlete"; R.offset=0; R.cfg=null; R.plan=[]; R.wait=true; R.done=false; R.running=false;
     openClock(); ctrls(); drawWait();
@@ -827,13 +837,15 @@ function renderWod(){
     try{ if(navigator.share){ await navigator.share({text:msg}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
     try{ await navigator.clipboard.writeText(text+" "+u.href); Wod.err=""; c.querySelector(".note").textContent=t("copied"); }catch(e){}
   });
-  const badge=$("wodBadge"); badge.style.display=Wod.role==="coach"?"inline-flex":"none"; badge.textContent="WOD "+Wod.code;
+  const badge=$("wodBadge"); badge.style.display=Wod.role==="coach"?"inline-flex":"none"; badge.textContent=roleBadge();
   document.querySelector('#tabbar [data-t="wod"]').classList.toggle("live",Wod.role==="coach");
 }
 
 /* ================= What's new and update notice (as in REPGrind) =================
    NEWS: newest first, [version, English lines, Finnish lines]. Keep it in step with CHANGELOG.md. */
 const NEWS=[
+  ["0.3.0",["WOD Codes start with W (REPGrind's start with R). A REPGrind code typed here says to join it in REPGrind. Older codes still work.","The WOD Code tab has the same radio-waves icon as REPGrind.","The badge at the top says who this phone is: COACH W7RK · 2 (athletes online) or ATHLETE W7RK ✓."],
+           ["WOD-koodit alkavat W:llä (REPGrindin R:llä). Tähän kirjoitettu REPGrind-koodi neuvoo liittymään REPGrindissä. Vanhat koodit toimivat yhä.","WOD-koodi-välilehdellä on sama radioaaltokuvake kuin REPGrindissä.","Yläreunan merkki kertoo, mikä tämä puhelin on: VALMENTAJA W7RK · 2 (urheilijoita paikalla) tai URHEILIJA W7RK ✓."]],
   ["0.2.12",["A short tour shows new users around; Setup has the tour again."],["Lyhyt esittely opastaa uudet käyttäjät; Asetuksissa se on uudelleen nähtävissä."]],
   ["0.2.11",["METGrind (beta) is in the apps menu and in Setup: the phone camera counts the reps of a metcon."],["METGrind (beta) on sovellusvalikossa ja Asetuksissa: puhelimen kamera laskee metconin toistot."]],
   ["0.2.10",["What's new shows the 3 latest updates; older ones open with Show older versions."],["Uutta-luettelo näyttää 3 uusinta päivitystä; vanhemmat avautuvat Näytä vanhemmat versiot -painikkeesta."]],
