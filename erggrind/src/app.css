@@ -35,3 +35,15 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:nowrap}td i{display:
 button.stop.armed{background:#b3261e;color:#fff}
 @media (min-width:760px){#live.noerg .br{padding:5px 10px}#live.noerg .sb{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
  #live:not(.noerg) #lvBody{flex-direction:row}#live:not(.noerg) #lvBody>div{flex:1;min-width:0}#lvMe .main{font-size:min(12vw,34vh)}#lvMe .tile b{font-size:min(4vw,9vh)}}
+
+/* app switcher, as in WODGrind */
+#appMenu{position:fixed;top:calc(52px + env(safe-area-inset-top));right:12px;z-index:25;background:#1b2027;border:1px solid var(--line);border-radius:14px;padding:6px;display:none;min-width:250px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#appMenu.on{display:block}
+.app{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:var(--txt);text-decoration:none}
+.app:active,.app:hover{background:#262d36}.app svg{width:36px;height:36px;flex:none}
+.app b{display:block;font-size:15px}.app small{color:var(--mut);font-size:12px}.app.cur{box-shadow:inset 0 0 0 2px var(--acc)}
+.app .ck{margin-left:auto;color:var(--acc);font-weight:700}
+#updN{color:var(--mut);font-size:12px;margin-top:2px}
+#runPill{color:var(--ink);background:var(--acc);border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700}
+.ath{margin-bottom:10px}.chips .sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.hi .cd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}

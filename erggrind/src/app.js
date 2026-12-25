@@ -1,12 +1,21 @@
-const VERSION = "0.1.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
+const VERSION = "0.2.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
 const dlog = m => { try { GrindDiag.log(m); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const W0 = { k: "one", u: "m", v: 2000, n: 5, r: 60, sc: "m", x2: false, clk: "pm" };
-const S = Object.assign({ name: "", lang: /^fi/i.test(navigator.language || "") ? "fi" : "en", voice: true, beep: true, cd: 10, tab: "erg", code: "", w: W0 }, load(KEY, {}));
+const S = Object.assign({ name: "", names: [], lang: /^fi/i.test(navigator.language || "") ? "fi" : "en", voice: true, beep: true, cd: 10, tab: "erg", code: "", w: W0 }, load(KEY, {}));
 const save = () => store(KEY, S);
 const aid = (() => { let a = load("eg_aid", null); if (!a) { a = Math.random().toString(36).slice(2, 12); store("eg_aid", a); } return a; })();
+// athletes who use this phone: the chosen one's name goes on the board
+if (!Array.isArray(S.names)) S.names = []; if (S.name && !S.names.includes(S.name)) S.names.push(S.name);
+const cleanName = n => String(n || "").replace(/\s+/g, " ").trim().slice(0, 20);
+function setName(n, old) {                                        // old: rename this one, else add or choose
+  n = cleanName(n); if (!n) return; const i = S.names.indexOf(old); if (i >= 0) S.names[i] = n; else S.names.push(n);
+  S.names = [...new Set(S.names)].slice(-12); if (i < 0 || S.name === old) { S.name = n; if (my.fin && X.phase === "run") my.fin.n = n; }
+  save(); myTick(true); Wod.publish(); renderAll();
+}
+const renameMe = n => { n = cleanName(n); setName(n, S.names.includes(n) ? null : S.name); };
 const T = (s, ...a) => a.reduce((r, v, i) => r.split("{" + i + "}").join(v), S.lang === "fi" && FI[s] || s);
 
 /* ================= workout: one model for all phones =================
@@ -75,7 +84,7 @@ const my = { s: 0, sid: 0, fin: null, early: 0, err: "" };          // s: 0 none
 const canBle = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
 async function connectErg(demo) {
   unlockAudio(); my.err = "";
-  if (!S.name) { const n = await askText(T("Your name on the leaderboard?")); if (n) { S.name = n.slice(0, 20); save(); } }
+  if (!S.name) { const n = await askText(T("Athlete's name on the leaderboard?")); if (n) setName(n); }
   const tr = demo ? new SimErg(demo, 150 + Math.random() * 90, +qp.get("simx") || 1) : new PM5.Ble();
   try { await tr.pick(); } catch (e) { dlog("pick " + e); if (e.name !== "NotFoundError") { my.err = T("Bluetooth did not open: {0}", e.message || e); } renderErg(); return; }
   if (erg) erg.drop(); const g = erg = new PM5.Erg(tr); g.log = dlog; g.onchange = () => myTick(); g.onend = r => { if (erg === g) ended(r); };
@@ -101,8 +110,8 @@ function stopMine() {                                             // the coach e
 }
 function ended(r) {
   if (my.sid !== X.sid || X.phase !== "run" && X.phase !== "done") return;
-  if (my.fin) { if (r.official && my.fin.done === r.done) { my.fin = Object.assign(r, { ti: my.fin.ti }); myTick(true); } return; }
-  my.fin = Object.assign(r, { ti: Math.max(0, (r.at + off - X.go) / 1000), done: r.done || X.w.k === "free" });
+  if (my.fin) { if (r.official && my.fin.done === r.done) { my.fin = Object.assign(r, { ti: my.fin.ti, n: my.fin.n }); myTick(true); } return; }
+  my.fin = Object.assign(r, { n: S.name, ti: Math.max(0, (r.at + off - X.go) / 1000), done: r.done || X.w.k === "free" });
   dlog("finished " + JSON.stringify(r).slice(0, 200)); myTick(true); if (r.done) { beep("finish"); say(T("Finished")); }
 }
 function mine() {
@@ -110,7 +119,7 @@ function mine() {
   if (X.phase === "run" && g.riding && cnow() < X.go - 300) my.early = 1;
   const s = g.lost || !g.on ? 9 : f ? (f.done ? 6 : 7) : my.bad ? 8 : my.setting ? 2 : g.resting ? 5 : g.riding ? 4 : my.sid === X.sid && X.phase !== "idle" && X.phase !== "done" ? 3 : 1;
   const fresh = Date.now() - g.wAt < 4000 && g.speed > .1;
-  return { aid, n: S.name || T("Rider"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
+  return { aid, n: (f ? f.n : S.name) || T("Athlete"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
 }
 let sentAt = 0, sentS = -1;
 function myTick(force) {
@@ -190,7 +199,7 @@ function renderRes() {
 let open_ = null;
 function renderHist() {
   const h = load("eg_hist", []).slice().reverse();
-  $("histCard").innerHTML = `<h2>${T("History")}</h2>` + (h.map(e => { const k = "h" + e.sid, a = e.lanes[0]; EV[k] = e; return `<button class="hi" data-h="${k}"><span><b>${esc(title(e.w))}</b><small>${day(e.at)} · ${T("riders: {0}", e.lanes.length)}</small></span><span>${esc(a.n)} <b>${resVal(e.w, a)}</b></span></button>${open_ === k ? `<div class="hb">${report(e, k)}<div class="row"><button data-del="${k}">${T("Delete this workout")}</button></div></div>` : ""}`; }).join("") || `<p class="note">${T("Finished workouts are saved here on this phone.")}</p>`);
+  $("histCard").innerHTML = `<h2>${T("History")}</h2>` + (h.map(e => { const k = "h" + e.sid, a = e.lanes[0]; EV[k] = e; return `<button class="hi" data-h="${k}"><span><b>${esc(title(e.w))}</b><small>${day(e.at)} · ${T("athletes: {0}", e.lanes.length)}</small></span><span>${esc(a.n)} <b>${resVal(e.w, a)}</b></span></button>${open_ === k ? `<div class="hb">${report(e, k)}<div class="row"><button data-del="${k}">${T("Delete this workout")}</button></div></div>` : ""}`; }).join("") || `<p class="note">${T("Finished workouts are saved here on this phone.")}</p>`);
   // best result of each person, per workout and machine
   const g = {}; h.forEach(e => { if (e.w.k === "free") return; e.lanes.forEach(l => { if (l.s !== 6) return; const w = Object.assign({}, e.w, { clk: "pm", v: target(e.w, l.m), x2: false }), k = title(w) + "|" + l.m, v = timed(w) ? -score(w, l) : l.t, b = (g[k] = g[k] || { w, m: l.m, by: {}, at: e.at }).by; if (!b[l.n] || v < b[l.n].v) b[l.n] = { v, l, at: e.at }; }); });
   const ks = Object.keys(g).sort((a, b) => g[b].at - g[a].at);
@@ -242,7 +251,7 @@ function netJoin(code) {
   }
   if (!window.Trystero || !window.RTCPeerConnection) throw new Error("no WebRTC");
   const room = Trystero.joinRoom({ appId: APP_ID, password: "eg-" + code, relayConfig: { urls: RELAYS } }, "wod-" + code), A = {}, pid = c => c && c.peerId !== undefined ? c.peerId : c;
-  for (const n of ["hello", "st", "ping", "pong", "d"]) A[n] = room.makeAction(n);
+  for (const n of ["hello", "st", "ping", "pong", "d", "nm"]) A[n] = room.makeAction(n);
   return { send: (a, d, to) => { try { const r = A[a].send(d, to ? { target: to } : undefined); r && r.catch && r.catch(() => { }); } catch (e) { } }, on: (a, f) => A[a].onMessage((d, c) => { try { f(d, pid(c)); } catch (e) { console.warn(e); } }), onJoin: f => room.onPeerJoin(c => f(pid(c))), onLeave: f => room.onPeerLeave(c => f(pid(c))), onErr: f => { if (room.onError) room.onError(f); }, leave: () => { try { room.leave(); } catch (e) { } } };
 }
 const Wod = {
@@ -261,6 +270,7 @@ const Wod = {
     n.on("ping", (d, p) => { if (this.role === "coach" && d) { this.seen[p] = Date.now(); n.send("pong", { t: d.t, tc: Date.now() }, p); } });
     n.on("pong", (d, p) => { if (p !== this.coach || !d) return; const t = Date.now(), rtt = t - d.t; if (!(rtt >= 0 && rtt < 10000) || !isFinite(d.tc)) return; if (!this.best || rtt <= this.best.rtt * 1.5 || t - this.best.at > 60000) { this.best = { rtt, at: t }; off = d.tc - (d.t + rtt / 2); } });
     n.on("st", (m, p) => this.onSt(m, p)); n.on("d", (d, p) => onLane(d, p));
+    n.on("nm", (d, p) => { if (this.role === "athlete" && p === this.coach && d && d.aid === aid) renameMe(d.n); });   // the coach names the athlete on this erg
     n.onJoin(p => { this.peers.add(p); dlog("peer in, relays " + this.relays()); role === "coach" ? this.publish(p) : hello(p); myTick(true); renderWod(); });
     n.onLeave(p => { this.peers.delete(p); delete this.seen[p]; if (p === this.coach) this.coach = null; renderWod(); draw(); });
     this.timer = setInterval(() => {
@@ -314,6 +324,7 @@ function renderErg() {
     h += canBle() ? `<p class="note">${T("On the PM5 monitor press Connect (or Menu, then Connect). Then press the button here and choose the PM5.")}</p>` : `<p class="note bad">${T("This browser can't read the erg. Use Chrome on an Android phone or a computer. You can still coach, join with a WOD Code and watch the leaderboard here.")}</p>`;
     h += `<div class="row">${canBle() ? `<button class="p big" id="eConn" ${my.linking ? "disabled" : ""}>${T("Connect to the erg")}</button>` : ""}</div><details style="margin-top:10px"><summary class="note">${T("No erg here? Try a demo erg")}</summary><div class="row">${["bike", "row", "ski"].map(m => `<button data-demo="${m}">${MN[m]}</button>`).join("")}</div></details>`;
   } else h += `<div class="st" style="width:100%"><span class="dot ${on ? "on" : "wait"}"></span><b>${MN[l.m]}</b><span class="note">${my.linking ? T("connecting…") : erg.lost ? T("Bluetooth lost, reconnecting…") : esc(erg.tr.name) + (l.df ? " · " + T("drag") + " " + l.df : "")}</span><button id="eDrop" style="margin-left:auto;padding:7px 12px">${T("Disconnect")}</button></div><div style="margin-top:10px">${tiles(l)}</div>`;
+  h = h.replace("</h2>", `</h2><div class="chips ath">${S.names.map((n, i) => `<button data-ath="${i}" class="${n === S.name ? "sel" : ""}">${esc(n)}${n === S.name ? " ✎" : ""}</button>`).join("")}<button data-ath="+">${T("+ Athlete")}</button>${S.names.length > 1 ? `<button data-ath="-" aria-label="${T("Remove")}">✕</button>` : ""}</div>`);
   if (my.err) h += `<p class="note bad">${esc(my.err)}</p>`;
   if (erg && my.bad) h += `<p class="note bad">${T("The workout did not go to the monitor ({0}).", esc(my.bad))}</p><div class="row"><button id="eRetry">${T("Try again")}</button></div>`;
   paint($("ergCard"), h);
@@ -344,11 +355,12 @@ function renderBtns() {
 }
 function renderWod() {
   let h = `<h2>WOD Code</h2>`;
-  if (Wod.role) { const n = Wod.peers.size; h += `<div class="wodbig">${esc(Wod.code)}</div><p class="note">${Wod.role === "coach" ? T("Riders open ERGGrind on the phone at their erg and join with this code. A phone or TV without an erg shows the leaderboard.") : T("You follow the coach's workout. Your erg is set up for you.")}</p><div class="row">${Wod.role === "coach" ? `<button class="p" id="wShare">${T("Share the code")}</button>` : `<button class="p" id="wLive">${T("Live screen")}</button>`}<button id="wLeave">${Wod.role === "coach" ? T("Close the room") : T("Leave")}</button></div><p class="note" style="margin-top:12px"><span class="dot ${n ? "on" : "wait"}"></span> ${T("{0} other phones connected", n)} · ${T("connection service {0}/{1}", Wod.relays(), RELAYS.length)}</p>`; }
-  else h += `<p class="note">${T("Several ergs in one workout: the coach makes a code, everyone else joins with it. The coach sets the workout on every erg and starts it.")}</p><div class="row"><button class="p" id="wHost">${T("Make a code (coach)")}</button></div><div class="row"><input id="wCode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="E___"><button id="wJoin">${T("Join")}</button></div>`;
+  if (Wod.role) { const n = Wod.peers.size; h += `<div class="wodbig">${esc(Wod.code)}</div><p class="note">${Wod.role === "coach" ? T("Athletes open ERGGrind on the phone at their erg and join with this code. A phone or TV without an erg shows the leaderboard.") : T("You follow the coach's workout. Your erg is set up for you.")}</p><div class="row">${Wod.role === "coach" ? `<button class="p" id="wShare">${T("Share the code")}</button>` : `<button class="p" id="wLive">${T("Live screen")}</button>`}<button id="wLeave">${Wod.role === "coach" ? T("Close the room") : T("Leave")}</button></div><p class="note" style="margin-top:12px"><span class="dot ${n ? "on" : "wait"}"></span> ${T("{0} other phones connected", n)} · ${T("connection service {0}/{1}", Wod.relays(), RELAYS.length)}</p>`; }
+  if (Wod.role === "coach") { const ls = Object.values(lanes).sort((a, b) => a.ci - b.ci); h += `<h2 style="margin-top:16px">${T("Athletes")}</h2>` + (ls.map(l => `<button class="hi" data-nm="${esc(l.id)}"><span><b><i class="cd" style="background:${col(l.ci)}"></i>${esc(l.n)}</b><small>${MN[l.m]}${ST()[l.s] ? " · " + ST()[l.s] : ""}</small></span><span>✎</span></button>`).join("") || `<p class="note">${T("Athletes show here when their erg is connected.")}</p>`) + (ls.length ? `<p class="note">${T("Tap a name to change it. It changes on the athlete's phone too.")}</p>` : ""); }
+  if (!Wod.role) h += `<p class="note">${T("Several ergs in one workout: the coach makes a code, everyone else joins with it. The coach sets the workout on every erg and starts it.")}</p><div class="row"><button class="p" id="wHost">${T("Make a code (coach)")}</button></div><div class="row"><input id="wCode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="E___"><input type="text" id="wName" maxlength="20" autocomplete="off" placeholder="${T("Athlete's name")}" value="${esc(S.name)}" style="flex:1;min-width:0"><button id="wJoin">${T("Join")}</button></div>`;
   if (Wod.err) h += `<p class="note bad">${esc(Wod.err)}</p>`;
   paint($("wodCard"), h);
-  const b = $("wodBadge"); b.style.display = Wod.role ? "inline-flex" : "none"; b.textContent = (Wod.role === "coach" ? T("COACH") : T("RIDER")) + " " + Wod.code + (Wod.role === "coach" ? " · " + Wod.peers.size : Wod.coach ? " ✓" : " …");
+  const b = $("wodBadge"); b.style.display = Wod.role && $("runPill").style.display === "none" ? "inline-flex" : "none"; $("ver").style.display = Wod.role ? "none" : ""; b.textContent = (Wod.role === "coach" ? T("COACH") : T("ATHLETE")) + " " + Wod.code + (Wod.role === "coach" ? " · " + Wod.peers.size : Wod.coach ? " ✓" : " …");
 }
 function openLive() { $("live").classList.add("on"); awake(); drawLive(); }
 function closeLive() { $("live").classList.remove("on"); }
@@ -373,34 +385,72 @@ function cues() {
   for (const n of [3, 2, 1]) if (left <= n && left > n - .6) once(n, () => { beep("short"); say(String(n)); });
   if (left <= 0 && left > -1.5) once(0, () => { beep("long"); say(T("Go!")); });
 }
-let dq = 0; function draw() { if (dq) return; dq = 1; setTimeout(() => { dq = 0; renderErg(); renderRoom(); renderBtns(); drawLive(); }, 100); }
+let dq = 0; function draw() { if (dq) return; dq = 1; setTimeout(() => { dq = 0; if (Wod.role === "coach") renderWod(); renderErg(); renderRoom(); renderBtns(); drawLive(); }, 100); }
 setInterval(() => { cues(); drawLive(); }, 100); setInterval(draw, 1000);
 function showTab(t) { S.tab = t; save(); document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.t === t)); document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); scrollTo(0, 0); }
 function arm(b, f) { if (b.classList.contains("armed")) { b.classList.remove("armed"); f(); } else { b.classList.add("armed"); const t = b.textContent; b.textContent = T("Tap again to end"); setTimeout(() => { if (b.isConnected) { b.classList.remove("armed"); b.textContent = t; } }, 2500); } }
-function dlg(msg, o) { return new Promise(res => { $("dlgT").textContent = msg; $("dlgI").style.display = o.input ? "" : "none"; $("dlgI").value = S.name; $("dlgNo").style.display = o.no ? "" : "none"; $("dlgNo").textContent = T("Cancel"); $("dlg").classList.add("on"); if (o.input) $("dlgI").focus(); const end = v => { $("dlg").classList.remove("on"); res(v); }; $("dlgOk").onclick = () => end(o.input ? $("dlgI").value.trim() : true); $("dlgNo").onclick = () => end(o.input ? "" : false); }); }
-const ask = (m, no) => dlg(m, { no }), askText = m => dlg(m, { input: 1, no: 1 });
+function dlg(msg, o) { return new Promise(res => { $("dlgT").textContent = msg; $("dlgI").style.display = o.input ? "" : "none"; $("dlgI").value = o.val || ""; $("dlgNo").style.display = o.no ? "" : "none"; $("dlgNo").textContent = T("Cancel"); $("dlg").classList.add("on"); if (o.input) $("dlgI").focus(); const end = v => { $("dlg").classList.remove("on"); res(v); }; $("dlgOk").onclick = () => end(o.input ? $("dlgI").value.trim() : true); $("dlgNo").onclick = () => end(o.input ? "" : false); }); }
+const ask = (m, no) => dlg(m, { no }), askText = (m, val) => dlg(m, { input: 1, no: 1, val });
+async function athTap(k) {
+  if (k === "+") return setName(await askText(T("Name of the athlete or team")));
+  if (k === "-") { const n = S.name; if (await ask(T("Remove {0} from this phone's list? Results stay in the history.", n), true)) { S.names = S.names.filter(x => x !== n); S.name = ""; setName(S.names[0]); } return; }
+  const n = S.names[+k]; if (n === S.name) setName(await askText(T("New name"), n), n); else setName(n);
+}
+async function nameLane(id) {
+  const l = lanes[id]; if (!l) return; const n = cleanName(await askText(T("New name"), l.n)); if (!n || !lanes[id]) return;
+  if (id === aid) return renameMe(n); l.n = n; Wod.send("nm", { aid: id, n }, l.peer || undefined); renderAll();
+}
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b) return; if (b.dataset.demo) return connectErg(b.dataset.demo);
-  const f = { eConn: () => connectErg(), eDrop: dropErg, eRetry: () => { my.sid = 0; my.bad = ""; programMine(); }, bSend: sendWorkout, bGo: () => { unlockAudio(); startWorkout(); }, bLive: openLive, wLive: openLive, lvClose: closeLive, bEnd: () => arm(b, endWorkout), lvEnd: () => arm(b, endWorkout), wHost: () => { Wod.host(); }, wJoin: () => Wod.join($("wCode").value), wLeave: () => Wod.leave(), wodBadge: () => showTab("wod"), boardLive: openLive,
+  if (!ev.target.closest("#appMenu,#bApps")) $("appMenu").classList.remove("on");
+  const b = ev.target.closest("button"); if (!b) return; if (b.dataset.ath) return athTap(b.dataset.ath); if (b.dataset.nm) return nameLane(b.dataset.nm); if (b.dataset.demo) return connectErg(b.dataset.demo);
+  const f = { eConn: () => connectErg(), eDrop: dropErg, eRetry: () => { my.sid = 0; my.bad = ""; programMine(); }, bSend: sendWorkout, bGo: () => { unlockAudio(); startWorkout(); }, bLive: openLive, wLive: openLive, lvClose: closeLive, bEnd: () => arm(b, endWorkout), lvEnd: () => arm(b, endWorkout), wHost: () => { Wod.host(); }, wJoin: () => { const c = $("wCode").value, n = cleanName($("wName").value); if (n && n !== S.name) setName(n); Wod.join(c); }, wLeave: () => Wod.leave(), wodBadge: () => showTab("wod"), runPill: openLive, bSet: () => showTab("set"), bApps: () => $("appMenu").classList.toggle("on"), newMore: () => { newOpen = !newOpen; renderPrefs(); }, instGo: install, boardLive: openLive,
     wShare: () => { const u = location.origin + location.pathname + "?wod=" + Wod.code + (LOCAL ? "&net=local" : ""); share(T("Join my ERGGrind workout with the code {0}", Wod.code) + "\n" + u, b); } }[b.id]; if (f) f();
 });
 $("tabbar").onclick = ev => { const b = ev.target.closest("button"); if (b) showTab(b.dataset.t); };
+/* the other Grind apps, installing and what's new: as in REPGrind and WODGrind */
+const PAGES = /github\.io$/.test(location.hostname), GRIND = PAGES ? location.origin : "https://rextherunt77.github.io";
+const APPS = { Rep: [GRIND + "/repgrind/", "Rep counter – count reps, results, export"], Wod: [GRIND + "/wodgrind/", "Workout timer for coaches"], Met: [GRIND + "/metgrind/", "Camera counts your metcon"], Erg: ["", "Live Concept2 leaderboard"] };
+let instEv = null, newOpen = false;
+const installed = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEv = e; renderPrefs(); });
+addEventListener("appinstalled", () => { instEv = null; dlog("installed"); renderPrefs(); });
+async function install() { const e = instEv; if (!e) return; instEv = null; e.prompt(); try { await e.userChoice; } catch (x) { } renderPrefs(); }
+const newsHTML = l => l.map(([v, en, fi]) => `<div class="nw"><b>${v}</b><ul>${(S.lang === "fi" ? fi : en).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
 function renderPrefs() {
-  $("prefCard").innerHTML = `<h2>${T("Settings")}</h2><div class="fld"><span>${T("Your name")}</span><input type="text" id="pName" maxlength="20" style="width:55%" value="${esc(S.name)}"></div><div class="seg" id="pLang"><button data-v="en" class="${S.lang === "en" ? "sel" : ""}">English</button><button data-v="fi" class="${S.lang === "fi" ? "sel" : ""}">Suomi</button></div><div class="seg" id="pCd">${[5, 10, 20].map(n => `<button data-v="${n}" class="${S.cd === n ? "sel" : ""}">${T("Countdown {0} s", n)}</button>`).join("")}</div><label class="sw">${T("Beeps")}<input type="checkbox" id="pBeep" ${S.beep ? "checked" : ""}></label><label class="sw">${T("Voice")}<input type="checkbox" id="pVoice" ${S.voice ? "checked" : ""}></label>`;
-  $("helpCard").innerHTML = `<h2>${T("How it works")}</h2><ol class="note" style="padding-left:20px;margin:0"><li>${T("Put a phone at each erg, open ERGGrind and connect to the PM5.")}</li><li>${T("The coach makes a WOD Code and the riders join with it.")}</li><li>${T("The coach picks the workout and presses Send to the ergs. Each PM5 shows the workout.")}</li><li>${T("Start runs the countdown on every phone. Each monitor's own clock starts from the first pull or pedal stroke.")}</li><li>${T("Keep the page open and the screen on during the workout.")}</li></ol><p class="note">${T("The damper is a lever on the machine, so nobody can set it remotely. The board shows each erg's drag factor.")}</p>`;
+  $("prefCard").innerHTML = `<h2>${T("Setup")}</h2><div class="seg" id="pLang"><button data-v="en" class="${S.lang === "en" ? "sel" : ""}">English</button><button data-v="fi" class="${S.lang === "fi" ? "sel" : ""}">Suomi</button></div><div class="seg" id="pCd">${[5, 10, 20].map(n => `<button data-v="${n}" class="${S.cd === n ? "sel" : ""}">${T("Countdown {0} s", n)}</button>`).join("")}</div><label class="sw">${T("Beeps")}<input type="checkbox" id="pBeep" ${S.beep ? "checked" : ""}></label><label class="sw">${T("Voice")}<input type="checkbox" id="pVoice" ${S.voice ? "checked" : ""}></label>`;
+  $("instCard").innerHTML = `<h2>${T("Install")}</h2>` + (installed() ? `<p class="note">${T("ERGGrind is installed on this phone.")}</p>` : instEv ? `<p class="note">${T("Opens full screen from the home screen, like the other Grind apps.")}</p><div class="row"><button class="p" id="instGo">${T("Install app")}</button></div>` : `<p class="note">${T("In Chrome open the ⋮ menu and choose Install app. In Safari: Share, then Add to Home Screen.")}</p>`);
+  $("appsCard").innerHTML = `<h2>${T("Grind apps")}</h2>` + ["Rep", "Wod", "Met"].map(k => `<a class="app" href="${APPS[k][0]}">${$("app" + k).querySelector("svg").outerHTML}<div>${$("app" + k).querySelector("b").outerHTML}<small>${T(APPS[k][1])}</small></div></a>`).join("");
+  $("newCard").innerHTML = `<h2>${T("What's new")}</h2>` + newsHTML(newOpen ? NEWS : NEWS.slice(0, 3)) + (NEWS.length > 3 ? `<div class="row"><button id="newMore">${newOpen ? T("Show fewer") : T("Show older versions") + " (" + (NEWS.length - 3) + ")"}</button></div>` : "");
+  $("helpCard").innerHTML = `<h2>${T("How it works")}</h2><ol class="note" style="padding-left:20px;margin:0"><li>${T("Put a phone at each erg, open ERGGrind and connect to the PM5.")}</li><li>${T("The coach makes a WOD Code and the athletes join with it.")}</li><li>${T("The coach picks the workout and presses Send to the ergs. Each PM5 shows the workout.")}</li><li>${T("Start runs the countdown on every phone. Each monitor's own clock starts from the first pull or pedal stroke.")}</li><li>${T("Keep the page open and the screen on during the workout.")}</li></ol><p class="note">${T("The damper is a lever on the machine, so nobody can set it remotely. The board shows each erg's drag factor.")}</p>`;
   $("bugCard").innerHTML = `<h2>${T("Problems?")}</h2><p class="note">${T("The app keeps a short log on this phone. Copy it into a message if something goes wrong.")}</p><div class="row"><button id="bugCopy">${T("Copy the log")}</button></div><p class="note">ERGGrind ${VERSION}. ${T("Not made or endorsed by Concept2.")}</p>`;
-  $("pName").onchange = e => { S.name = e.target.value.trim().slice(0, 20); save(); myTick(true); Wod.publish(); };
   $("pLang").onclick = e => { const b = e.target.closest("button"); if (b) { S.lang = b.dataset.v; save(); renderAll(true); } }; $("pCd").onclick = e => { const b = e.target.closest("button"); if (b) { S.cd = +b.dataset.v; save(); renderPrefs(); renderBtns(); } };
   $("pBeep").onchange = e => { S.beep = e.target.checked; save(); }; $("pVoice").onchange = e => { S.voice = e.target.checked; save(); };
   $("bugCopy").onclick = e => share(GrindDiag.report(`ERGGrind ${VERSION}`, [`room ${Wod.role || "-"} ${Wod.code} peers ${Wod.peers.size} relays ${Wod.relays()}`, `erg ${erg ? `${erg.tr.name} ${erg.m} ws ${erg.ws} type ${erg.type}` : "-"}`, `phase ${X.phase} ${title(X.w)}`], 0), e.target);
 }
 function renderAll() {
-  document.documentElement.lang = S.lang; for (const [t, n] of [["erg", "Workout"], ["res", "Results"], ["hist", "History"], ["wod", "WOD Code"], ["set", "Settings"]]) $("tb_" + t).textContent = T(n); $("lvClose").textContent = T("Close"); if (!$("lvEnd").classList.contains("armed")) $("lvEnd").textContent = T("End"); $("boardLive").textContent = T("Live screen");
+  document.documentElement.lang = S.lang; for (const [t, n] of [["erg", "WOD"], ["res", "Results"], ["hist", "History"], ["wod", "WOD Code"], ["set", "Setup"]]) $("tb_" + t).textContent = T(n); $("lvClose").textContent = T("Close"); if (!$("lvEnd").classList.contains("armed")) $("lvEnd").textContent = T("End"); $("boardLive").textContent = T("Live screen");
+  for (const k in APPS) { const e = $("app" + k); if (APPS[k][0]) e.href = APPS[k][0]; e.querySelector("div>small").textContent = T(APPS[k][1]); }
   renderErg(); renderRoom(); if (!$("woBox").contains(document.activeElement) || document.activeElement.tagName !== "INPUT") renderSetup(); renderBtns(); renderWod(); renderPrefs(); renderRes(); renderHist(); drawLive();
 }
-/* update notice */
-async function vCheck() { if (!/github\.io$/.test(location.hostname)) return; try { const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json(); if (j.version && j.version !== VERSION && X.phase !== "run") { $("updT").textContent = T("ERGGrind {0} is out", j.version); $("updGo").textContent = T("Update"); $("updLater").textContent = T("Later"); $("updBar").classList.add("on"); } } catch (e) { } }
-$("updGo").onclick = () => location.reload(); $("updLater").onclick = () => $("updBar").classList.remove("on"); setTimeout(vCheck, 4000);
+/* update notice, as in REPGrind and WODGrind: never during a workout; Later hides it until the next version */
+const vNum = v => String(v).split(/[.-]/).map(Number), vNewer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+let updV = null, updNotes = "";
+async function vCheck() {
+  if (!PAGES && !qp.get("vcheck")) return;
+  try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json(); if (j && vNewer(j.version, VERSION)) { updV = String(j.version); updNotes = (j.notes || []).slice(0, 3).join(" · "); } } catch (e) { }
+  vShow();
+}
+function vShow() {
+  const on = !!updV && load("eg_vskip", "") !== updV && X.phase !== "run" && !(erg && erg.riding); $("updBar").classList.toggle("on", on);
+  if (on) { $("updT").textContent = T("ERGGrind {0} is available", updV); $("updN").textContent = updNotes; $("updGo").textContent = T("Update"); $("updLater").textContent = T("Later"); }
+  const run = X.phase === "run" && !$("live").classList.contains("on"), p = $("runPill"); p.style.display = run ? "" : "none"; const bd = $("wodBadge"); bd.style.display = Wod.role && !run ? "inline-flex" : "none"; $("ver").style.display = run || Wod.role ? "none" : ""; if (run) p.textContent = "● " + ft(Math.abs(cnow() - X.go) / 1000);
+}
+$("updGo").onclick = () => location.reload(); $("updLater").onclick = () => { store("eg_vskip", updV); vShow(); };
+setTimeout(vCheck, 4000); setInterval(vCheck, 600000); setInterval(vShow, 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vCheck(); });
+{ const seen = load("eg_seenv", ""); store("eg_seenv", VERSION);   // once after an update; a first visit gets nothing
+  const fresh = seen && seen !== VERSION ? NEWS.filter(([v]) => vNewer(v, seen) && !vNewer(v, VERSION)) : [];
+  if (fresh.length) setTimeout(() => { if (X.phase !== "run") ask(T("ERGGrind {0}: what's new", VERSION) + "\n\n" + fresh.map(([, en, fi]) => (S.lang === "fi" ? fi : en).map(x => "• " + x).join("\n")).join("\n")); }, 1200); }
 
 dlog("ERGGrind v" + VERSION);
 $("ver").textContent = "v" + VERSION;
