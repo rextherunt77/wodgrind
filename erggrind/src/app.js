@@ -1,12 +1,12 @@
-const VERSION = "0.2.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
+const VERSION = "0.3.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
 const dlog = m => { try { GrindDiag.log(m); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const store = (k, v) => { if (qp.get("stream")) return true; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const W0 = { k: "one", u: "m", v: 2000, n: 5, r: 60, sc: "m", x2: false, clk: "pm" };
 const S = Object.assign({ name: "", names: [], lang: /^fi/i.test(navigator.language || "") ? "fi" : "en", voice: true, beep: true, cd: 10, tab: "erg", code: "", w: W0 }, load(KEY, {}));
 const save = () => store(KEY, S);
-const aid = (() => { let a = load("eg_aid", null); if (!a) { a = Math.random().toString(36).slice(2, 12); store("eg_aid", a); } return a; })();
+const aid = (() => { let a = qp.get("stream") ? null : load("eg_aid", null); if (!a) { a = Math.random().toString(36).slice(2, 12); store("eg_aid", a); } return a; })();
 // athletes who use this phone: the chosen one's name goes on the board
 if (!Array.isArray(S.names)) S.names = []; if (S.name && !S.names.includes(S.name)) S.names.push(S.name);
 const cleanName = n => String(n || "").replace(/\s+/g, " ").trim().slice(0, 20);
@@ -87,7 +87,7 @@ async function connectErg(demo) {
   if (!S.name) { const n = await askText(T("Athlete's name on the leaderboard?")); if (n) setName(n); }
   const tr = demo ? new SimErg(demo, 150 + Math.random() * 90, +qp.get("simx") || 1) : new PM5.Ble();
   try { await tr.pick(); } catch (e) { dlog("pick " + e); if (e.name !== "NotFoundError") { my.err = T("Bluetooth did not open: {0}", e.message || e); } renderErg(); return; }
-  if (erg) erg.drop(); const g = erg = new PM5.Erg(tr); g.log = dlog; g.onchange = () => myTick(); g.onend = r => { if (erg === g) ended(r); };
+  if (erg) erg.drop(); const g = erg = new PM5.Erg(tr); g.log = dlog; g.onchange = () => myTick(); g.oncal = chAdd; if (demo) g.maxRate = 2 * (+qp.get("simx") || 1); g.onend = r => { if (erg === g) ended(r); };
   my.linking = true; renderErg();
   try { await g.connect(); awake(); } catch (e) { dlog("connect " + e); erg = null; my.err = T("Could not connect. Keep the phone near the monitor, open Connect on the PM5 and try again."); g.drop(); my.linking = false; renderErg(); return; }
   await g.until(() => g.m, 4000); my.linking = false; my.sid = 0;
@@ -119,7 +119,7 @@ function mine() {
   if (X.phase === "run" && g.riding && cnow() < X.go - 300) my.early = 1;
   const s = g.lost || !g.on ? 9 : f ? (f.done ? 6 : 7) : my.bad ? 8 : my.setting ? 2 : g.resting ? 5 : g.riding ? 4 : my.sid === X.sid && X.phase !== "idle" && X.phase !== "done" ? 3 : 1;
   const fresh = Date.now() - g.wAt < 4000 && g.speed > .1;
-  return { aid, n: (f ? f.n : S.name) || T("Athlete"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
+  return { ...chLane(), aid, n: (f ? f.n : S.name) || T("Athlete"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
 }
 let sentAt = 0, sentS = -1;
 function myTick(force) {
@@ -134,7 +134,8 @@ function onLane(o, peer) {
   if (o.s === 0) { if (lanes[id] && !(lanes[id].t > 0)) delete lanes[id]; draw(); return; }
   if (!lanes[id] && Object.keys(lanes).length >= 40) return;
   const l = lanes[id] || (lanes[id] = { id, ci: freeColor() });
-  const same = o.sid === X.sid; Object.assign(l, { peer, at: Date.now(), n: String(o.n || "?").slice(0, 20), m: MN[o.m] ? o.m : "bike", s: same ? n(o.s, 9) : Math.min(n(o.s, 9), 1), t: same ? n(o.t, 1e6) : 0, d: same ? n(o.d, 1e7) : 0, cal: same ? n(o.cal, 1e6) : 0, w: n(o.w, 5000), p: n(o.p, 6000), r: n(o.r, 300), h: n(o.h, 250), df: n(o.df, 255), iv: n(o.iv, 60), rest: n(o.rest, 6000), ti: n(o.ti, 1e6), early: o.early ? 1 : 0, ivs: Array.isArray(o.ivs) ? o.ivs.slice(0, 50).map(x => [n(x && x[0], 1e6), n(x && x[1], 1e7)]) : l.ivs });
+  chTake(id, o.ev, o.tc);
+  const same = o.sid === X.sid; Object.assign(l, { peer, at: Date.now(), n: String(o.n || "?").slice(0, 20), m: MN[o.m] ? o.m : "bike", s: same ? n(o.s, 9) : Math.min(n(o.s, 9), 1), t: same ? n(o.t, 1e6) : 0, d: same ? n(o.d, 1e7) : 0, cal: same ? n(o.cal, 1e6) : 0, w: n(o.w, 5000), p: n(o.p, 6000), r: n(o.r, 300), h: n(o.h, 250), df: n(o.df, 255), iv: n(o.iv, 60), rest: n(o.rest, 6000), ti: n(o.ti, 1e6), nc: n(o.nc, 1e6), early: o.early ? 1 : 0, ivs: Array.isArray(o.ivs) ? o.ivs.slice(0, 50).map(x => [n(x && x[0], 1e6), n(x && x[1], 1e7)]) : l.ivs });
   if (same && X.phase === "run" && (l.s === 4 || l.s >= 6 && l.s <= 7) && l.t > 0) { const tr = traces[id] || (traces[id] = []), z = tr[tr.length - 1]; if (!z || l.t - z[0] >= 1) tr.push([+l.t.toFixed(1), Math.round(l.d), Math.round(l.w), +l.p.toFixed(1), l.r, l.h, l.cal]); }
   draw();
 }
@@ -251,7 +252,7 @@ function netJoin(code) {
   }
   if (!window.Trystero || !window.RTCPeerConnection) throw new Error("no WebRTC");
   const room = Trystero.joinRoom({ appId: APP_ID, password: "eg-" + code, relayConfig: { urls: RELAYS } }, "wod-" + code), A = {}, pid = c => c && c.peerId !== undefined ? c.peerId : c;
-  for (const n of ["hello", "st", "ping", "pong", "d", "nm"]) A[n] = room.makeAction(n);
+  for (const n of ["hello", "st", "ping", "pong", "d", "nm", "ch"]) A[n] = room.makeAction(n);
   return { send: (a, d, to) => { try { const r = A[a].send(d, to ? { target: to } : undefined); r && r.catch && r.catch(() => { }); } catch (e) { } }, on: (a, f) => A[a].onMessage((d, c) => { try { f(d, pid(c)); } catch (e) { console.warn(e); } }), onJoin: f => room.onPeerJoin(c => f(pid(c))), onLeave: f => room.onPeerLeave(c => f(pid(c))), onErr: f => { if (room.onError) room.onError(f); }, leave: () => { try { room.leave(); } catch (e) { } } };
 }
 const Wod = {
@@ -270,11 +271,12 @@ const Wod = {
     n.on("ping", (d, p) => { if (this.role === "coach" && d) { this.seen[p] = Date.now(); n.send("pong", { t: d.t, tc: Date.now() }, p); } });
     n.on("pong", (d, p) => { if (p !== this.coach || !d) return; const t = Date.now(), rtt = t - d.t; if (!(rtt >= 0 && rtt < 10000) || !isFinite(d.tc)) return; if (!this.best || rtt <= this.best.rtt * 1.5 || t - this.best.at > 60000) { this.best = { rtt, at: t }; off = d.tc - (d.t + rtt / 2); } });
     n.on("st", (m, p) => this.onSt(m, p)); n.on("d", (d, p) => onLane(d, p));
+    n.on("ch", (d, p) => { if (this.role === "athlete" && p === this.coach) chHear(d); });
     n.on("nm", (d, p) => { if (this.role === "athlete" && p === this.coach && d && d.aid === aid) renameMe(d.n); });   // the coach names the athlete on this erg
     n.onJoin(p => { this.peers.add(p); dlog("peer in, relays " + this.relays()); role === "coach" ? this.publish(p) : hello(p); myTick(true); renderWod(); });
     n.onLeave(p => { this.peers.delete(p); delete this.seen[p]; if (p === this.coach) this.coach = null; renderWod(); draw(); });
     this.timer = setInterval(() => {
-      if (role === "coach") { if (++this.k % 3 === 0) this.publish(); }
+      if (role === "coach") { if (++this.k % 3 === 0) this.publish(); chSend(true); }
       else if (this.coach && Date.now() - this.heard < 14000) n.send("ping", { t: Date.now() }, this.coach);
       else { this.coach = null; hello(); if (Date.now() - this.at > 15000) { const s = this.last; this.connect(code, role); this.last = s; return; } }
       renderWod();
@@ -295,10 +297,11 @@ const Wod = {
     if (JSON.stringify(n) !== JSON.stringify(X)) setX(n); else if (n.phase !== "idle" && n.phase !== "done" && erg && erg.on && my.sid !== n.sid) programMine();
   },
   leaveNet() { clearInterval(this.timer); if (this.net) { const n = this.net; this.net = null; n.leave(); } },
-  leave() { if (this.role === "coach") this.send("st", { app: "erggrind", v: 1, end: 1, x: X, sent: Date.now() }); else this.bye(); const n = this.net; this.net = null; clearInterval(this.timer); setTimeout(() => n && n.leave(), 400); this.role = this.code = ""; this.coach = null; off = 0; S.code = ""; save(); for (const k in lanes) if (k !== aid) delete lanes[k]; X = Object.assign({}, X, { phase: X.phase === "done" ? "done" : "idle" }); try { history.replaceState(null, "", location.pathname + (LOCAL ? "?net=local" : "")); } catch (e) { } renderAll(); }
+  leave() { CV = null; if (this.role === "coach") this.send("st", { app: "erggrind", v: 1, end: 1, x: X, sent: Date.now() }); else this.bye(); const n = this.net; this.net = null; clearInterval(this.timer); setTimeout(() => n && n.leave(), 400); this.role = this.code = ""; this.coach = null; off = 0; S.code = ""; save(); for (const k in lanes) if (k !== aid) delete lanes[k]; X = Object.assign({}, X, { phase: X.phase === "done" ? "done" : "idle" }); try { history.replaceState(null, "", location.pathname + (LOCAL ? "?net=local" : "")); } catch (e) { } renderAll(); }
 };
 let hid = 0; document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { hid = Date.now(); return; } if (erg || X.phase === "run") awake(); if (Wod.net && Date.now() - hid > 5000) Wod.connect(Wod.code, Wod.role); });
 
+/*{{charity.js}}*/
 /* ================= screens ================= */
 const ST = () => ["", T("connected"), T("setting up…"), T("ready"), "", T("rest"), T("finished"), T("stopped"), T("set-up failed"), T("Bluetooth lost")];
 function board(w, big) {
@@ -362,7 +365,7 @@ function renderWod() {
   paint($("wodCard"), h);
   const b = $("wodBadge"); b.style.display = Wod.role && $("runPill").style.display === "none" ? "inline-flex" : "none"; $("ver").style.display = Wod.role ? "none" : ""; b.textContent = (Wod.role === "coach" ? T("COACH") : T("ATHLETE")) + " " + Wod.code + (Wod.role === "coach" ? " · " + Wod.peers.size : Wod.coach ? " ✓" : " …");
 }
-function openLive() { $("live").classList.add("on"); awake(); drawLive(); }
+function openLive() { if (STREAM) return; $("live").classList.add("on"); awake(); drawLive(); }
 function closeLive() { $("live").classList.remove("on"); }
 function drawLive() {
   if (!$("live").classList.contains("on")) return; const w = X.w, l = lanes[aid], left = (X.go - cnow()) / 1000, run = X.phase === "run", cd = run && left > 0;
@@ -430,7 +433,7 @@ function renderPrefs() {
 function renderAll() {
   document.documentElement.lang = S.lang; for (const [t, n] of [["erg", "WOD"], ["res", "Results"], ["hist", "History"], ["wod", "WOD Code"], ["set", "Setup"]]) $("tb_" + t).textContent = T(n); $("lvClose").textContent = T("Close"); if (!$("lvEnd").classList.contains("armed")) $("lvEnd").textContent = T("End"); $("boardLive").textContent = T("Live screen");
   for (const k in APPS) { const e = $("app" + k); if (APPS[k][0]) e.href = APPS[k][0]; e.querySelector("div>small").textContent = T(APPS[k][1]); }
-  renderErg(); renderRoom(); if (!$("woBox").contains(document.activeElement) || document.activeElement.tagName !== "INPUT") renderSetup(); renderBtns(); renderWod(); renderPrefs(); renderRes(); renderHist(); drawLive();
+  renderErg(); renderRoom(); if (!$("woBox").contains(document.activeElement) || document.activeElement.tagName !== "INPUT") renderSetup(); renderBtns(); renderWod(); if (!$("charCard").contains(document.activeElement)) renderChar(); renderPrefs(); renderRes(); renderHist(); drawLive();
 }
 /* update notice, as in REPGrind and WODGrind: never during a workout; Later hides it until the next version */
 const vNum = v => String(v).split(/[.-]/).map(Number), vNewer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -452,9 +455,10 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   const fresh = seen && seen !== VERSION ? NEWS.filter(([v]) => vNewer(v, seen) && !vNewer(v, VERSION)) : [];
   if (fresh.length) setTimeout(() => { if (X.phase !== "run") ask(T("ERGGrind {0}: what's new", VERSION) + "\n\n" + fresh.map(([, en, fi]) => (S.lang === "fi" ? fi : en).map(x => "• " + x).join("\n")).join("\n")); }, 1200); }
 
+chInit(); if (STREAM) S.voice = S.beep = false;
 dlog("ERGGrind v" + VERSION);
 $("ver").textContent = "v" + VERSION;
 { const o = load("eg_x", null); if (o && S.code && Date.now() - o.at < 3 * 3600e3) { X = { sid: o.sid, phase: o.phase, w: cleanW(o.w), go: o.go }; if (X.phase === "run" && X.go < Date.now()) [3, 2, 1, 0].forEach(n => cued.add(n)); } }
 renderAll(); showTab(["erg", "res", "hist", "wod", "set"].includes(S.tab) ? S.tab : "erg");
-if (qp.get("wod")) Wod.join(qp.get("wod")); else if (S.code) Wod.host(S.code);
+if (STREAM) streamStart(); else if (qp.get("wod")) Wod.join(qp.get("wod")); else if (S.code) Wod.host(S.code);
 if (qp.get("demo") && MN[qp.get("demo")]) { S.name = S.name || qp.get("name") || "Demo"; connectErg(qp.get("demo")); }

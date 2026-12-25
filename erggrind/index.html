@@ -114,6 +114,20 @@ button.stop.armed{background:#b3261e;color:#fff}
 #runPill{color:var(--ink);background:var(--acc);border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700}
 .ath{margin-bottom:10px}.chips .sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .hi .cd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+/* the picture for a live stream: ?stream=CODE */
+#stream{display:none}body.stream{background:transparent;padding:0;max-width:none}html:has(body.stream){background:transparent}body.stream>:not(#stream):not(script){display:none!important}
+body.stream #stream{display:block;position:fixed;inset:0;font-size:min(1.05vw,1.9vh);color:#fff;font-variant-numeric:tabular-nums;overflow:hidden}
+#stMsg{display:none;position:absolute;left:1em;bottom:1em;background:#0b0d10cc;border-radius:.6em;padding:.5em .9em;font-size:1.6em}#stream.wait #stMsg{display:block}#stream.wait #stBox,#stream.wait #stWho{display:none}
+#stBox{position:absolute;right:2em;top:2em;bottom:2em;width:36em;display:flex;flex-direction:column;background:#0b0d10d9;border-radius:1.6em;padding:1.5em 1.6em;gap:.5em}
+#stTitle{font-size:1.9em;font-weight:800;line-height:1.15}#stKg{font-size:6.6em;font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap}#stKg small{font-size:.45em;letter-spacing:0;color:var(--ft)}
+#stHead{display:flex;align-items:center;gap:.6em;font-size:1.7em;font-weight:700;color:var(--ft)}#stNext{width:1.3em;height:1.3em;border-radius:50%;flex:none}#stGoal{margin-left:auto;font-size:.8em;color:#d5dbe3;white-space:nowrap}
+#stTrack{height:.9em;border-radius:.5em;background:#ffffff24;overflow:hidden}#stream{--fc:#7ac943;--ft:#b9d99a}#stream.bake{--fc:#e8a13c;--ft:#f3cf96}#stSponsor{font-size:1.3em;text-align:center;color:#d5dbe3}#stSponsor b{color:#fff}
+#stBar{height:100%;background:var(--fc);border-radius:.5em}
+#stSub{display:grid;grid-template-columns:1fr 1fr;gap:.15em 1em;font-size:1.45em;color:#d5dbe3}#stSub b{color:#fff}
+#pile{flex:1;min-height:0;width:100%;border:.25em solid #ffffff59;border-top-color:transparent;border-radius:.6em .6em 2em 2em;margin-top:.4em}
+#stLink{font-size:1.5em;font-weight:700;text-align:center;overflow-wrap:anywhere}
+#stWho{position:absolute;left:2em;bottom:2em;display:grid;gap:.4em;font-size:1.7em}#stWho>div{display:flex;gap:1em;align-items:baseline;background:#0b0d10d9;border-radius:.6em;padding:.35em .8em}#stWho b{min-width:7em}#stWho span{min-width:4em;text-align:right;color:#d5dbe3}
+@media (orientation:portrait){body.stream #stream{font-size:min(2.35vw,1.25vh)}#stBox{left:1em;right:1em;top:auto;width:auto;bottom:1em;height:56%}#stWho{left:1em;top:1em;bottom:auto}}
 </style></head>
 <body>
 <header><h1><img src="icons/erggrind-icon.svg" width="26" height="26" alt="" style="margin-right:7px"><span class="wm">ERG<b>GRIND</b></span>&nbsp;<small id="ver" style="color:var(--mut);font-weight:500;letter-spacing:0"></small></h1><div class="pill"><button id="runPill" style="display:none"></button><button id="wodBadge"></button>
@@ -135,9 +149,10 @@ button.stop.armed{background:#b3261e;color:#fff}
 </section>
 <section class="pane" data-t="res"><div class="card" id="resCard"></div></section>
 <section class="pane" data-t="hist"><div class="card" id="bestCard"></div><div class="card" id="histCard"></div></section>
-<section class="pane" data-t="wod"><div class="card" id="wodCard"></div></section>
+<section class="pane" data-t="wod"><div class="card" id="wodCard"></div><div class="card" id="charCard"></div></section>
 <section class="pane" data-t="set"><div class="card" id="prefCard"></div><div class="card" id="instCard"></div><div class="card" id="appsCard"></div><div class="card" id="newCard"></div><div class="card" id="helpCard"></div><div class="card" id="bugCard"></div></section>
 <div id="live"><div id="lvTop"><span id="lvT"></span><span id="lvClk"></span></div><div id="lvBody"><div id="lvMe"></div><div id="lvBd"></div></div><div id="lvCd"></div><div id="lvBtn"><button id="lvClose"></button><button id="lvEnd" class="stop"></button></div></div>
+<div id="stream" class="wait"><div id="stMsg"></div><div id="stWho"></div><div id="stBox"><div id="stTitle"></div><div id="stHead"><i id="stNext"></i><span id="stFood"></span><span id="stGoal"></span></div><div id="stKg"></div><div id="stTrack"><div id="stBar"></div></div><div id="stSub"></div><canvas id="pile"></canvas><div id="stLink"></div><div id="stSponsor"></div></div></div>
 <div id="dlg"><div class="dbox"><p id="dlgT"></p><input type="text" id="dlgI" maxlength="20" style="width:100%;margin-bottom:12px"><div class="dl2"><button id="dlgNo"></button><button class="p" id="dlgOk">OK</button></div></div></div>
 <nav id="tabbar">
   <button data-t="erg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><span id="tb_erg"></span></button>
@@ -304,7 +319,7 @@ const PM5 = (() => {
   class Erg {
     constructor(tr) {
       this.tr = tr; this.on = false; this.lost = false; this.m = null; this.q = Promise.resolve(); this.busy = false;
-      this.onchange = this.onend = () => { }; this.log = () => { }; this.wake = []; this.reset(); this.ws = 0; this.type = -1; this.dur = 0; this.df = 0;
+      this.onchange = this.onend = () => { }; this.log = () => { }; this.oncal = () => { }; this.c0 = null; this.maxRate = 2; this.wake = []; this.reset(); this.ws = 0; this.type = -1; this.dur = 0; this.df = 0;
       tr.onmux = v => { try { this.data(parse(v)); } catch (e) { this.log("data " + e); } };
       tr.onctl = v => this.ctl(v); tr.onclose = () => this.closed();
     }
@@ -335,11 +350,15 @@ const PM5 = (() => {
         else if (!this.ended && !this.busy && o.ws === 11 && this.t > 0) this.end(false);
         this.wake = this.wake.filter(f => !f());
       } else if (o.id === 0x32) { this.speed = o.speed; this.pace500 = o.pace500; this.rate = o.rate; this.hr = o.hr; if (o.hr && this.riding) { this.hrs[0] += o.hr; this.hrs[1]++; } this.rest = o.rest; if (o.avgW) this.avgW = o.avgW; if (o.mt != null) this.m = machine(o.mt); }
-      else if (o.id === 0x33) { this.iv = o.iv; if (this.ws) add("c", o.cal, 0); }
+      else if (o.id === 0x33) { this.count(o.cal); this.iv = o.iv; if (this.ws) add("c", o.cal, 0); }
       else if (o.id === 0x36) { this.watts = o.watts; this.wAt = Date.now(); }
       else if (o.id === 0x37 && this.type === 8 && o.st > 0) { const i = this.ivs.findIndex(x => x.no === o.no); const x = { no: o.no, t: o.st, d: o.sd }; if (i >= 0) this.ivs[i] = x; else this.ivs.push(x); }
       else if (o.id === 0x39) this.sum.a = o; else if (o.id === 0x3A) this.sum.b = o;
       this.onchange();
+    }
+    count(c) {                                                    // calories added since the last message, across pieces, intervals and Bluetooth drops
+      const n = Date.now(), z = this.c0; this.c0 = { c, at: n }; if (!z || c === z.c) return; const add = c < z.c ? c : c - z.c;
+      if (add > 0 && add <= 3 + (n - z.at + 2000) / 1000 * this.maxRate) this.oncal(add);   // more than anyone can do means an old counter came back
     }
     end(done) {                                                   // wait a moment for the monitor's own summary, it is the official result
       this.ended = true; const type = this.type, t = this.t, d = this.d, c = this.cal, hr = this.hrs, avgW = this.avgW, at = Date.now(), sum = this.sum;
@@ -455,21 +474,24 @@ const FI = {
 "Athletes open ERGGrind on the phone at their erg and join with this code. A phone or TV without an erg shows the leaderboard.":"Urheilijat avaavat ERGGrindin laitteensa puhelimessa ja liittyvät tällä koodilla. Puhelin tai TV ilman laitetta näyttää tulostaulun.","Rounds":"Kierrokset","Send to the ergs":"Lähetä laitteisiin","Settings":"Asetukset","Several ergs in one workout: the coach makes a code, everyone else joins with it. The coach sets the workout on every erg and starts it.":"Monta laitetta samassa treenissä: valmentaja luo koodin ja muut liittyvät sillä. Valmentaja asettaa treenin jokaiseen laitteeseen ja käynnistää sen.","Share":"Jaa","Share the code":"Jaa koodi","Single":"Yksi veto","Someone is still going. Replace the workout?":"Joku on vielä vauhdissa. Vaihdetaanko treeni?","Start":"Aloita","Start also sends the workout if you have not sent it, and counts down {0} s on every phone.":"Aloita myös lähettää treenin, jos et ole vielä lähettänyt sitä, ja laskee {0} s jokaisessa puhelimessa.",
 "Start runs the countdown on every phone. Each monitor's own clock starts from the first pull or pedal stroke.":"Aloita käynnistää lähtölaskennan jokaisessa puhelimessa. Monitorin oma kello lähtee ensimmäisestä vedosta tai polkaisusta.","Tap again to end":"Lopeta napauttamalla uudelleen","That is a {0} code. Join it in {0}.":"Se on {0}-koodi. Liity sillä {0}issä.","The app keeps a short log on this phone. Copy it into a message if something goes wrong.":"Sovellus pitää lyhyttä lokia tässä puhelimessa. Kopioi se viestiin, jos jokin menee vikaan.","The coach makes a WOD Code and the athletes join with it.":"Valmentaja luo WOD-koodin ja urheilijat liittyvät sillä.","The coach picks the workout and presses Send to the ergs. Each PM5 shows the workout.":"Valmentaja valitsee treenin ja painaa Lähetä laitteisiin. Treeni tulee näkyviin jokaiseen PM5:een.","The damper is a lever on the machine, so nobody can set it remotely. The board shows each erg's drag factor.":"Vastus säädetään laitteen vivusta, joten sitä ei voi asettaa etänä. Taulu näyttää laitteen drag-arvon.","The results show here when a workout ends.":"Tulokset näkyvät tässä, kun treeni päättyy.","The workout did not go to the monitor ({0}).":"Treeni ei mennyt monitoriin ({0}).","This browser can't connect phones to each other.":"Tämä selain ei voi yhdistää puhelimia toisiinsa.",
 "This browser can't read the erg. Use Chrome on an Android phone or a computer. You can still coach, join with a WOD Code and watch the leaderboard here.":"Tämä selain ei pysty lukemaan laitetta. Käytä Chromea Android-puhelimessa tai tietokoneella. Voit silti valmentaa, liittyä WOD-koodilla ja katsoa tulostaulua tässä.","Time":"Aika","Time (min:s)":"Aika (min:s)","Time from GO":"Aika lähdöstä","Time on the monitor":"Aika monitorista","Try again":"Yritä uudelleen","Update":"Päivitä","Voice":"Puhe","Waiting for the coach's workout":"Odotetaan valmentajan treeniä","Watts":"Watit","Workout":"Treeni","You follow the coach's workout. Your erg is set up for you.":"Seuraat valmentajan treeniä. Laitteesi asetetaan puolestasi.","Your erg":"Laitteesi","Your name":"Nimesi","Your name on the leaderboard?":"Nimesi tulostaululla?","calories left":"kaloria jäljellä","coach {0}":"valmentaja {0}","connected":"yhdistetty","connecting…":"yhdistetään…","connection service {0}/{1}":"yhteyspalvelu {0}/{1}","drag":"drag","early start":"varaslähtö","finished":"valmis","from GO":"lähdöstä","looking for the coach's phone…":"etsitään valmentajan puhelinta…","metres left":"metriä jäljellä","monitor":"monitori","no signal":"ei yhteyttä","pace":"vauhti","ready":"valmiina","rest":"lepo","round":"kierros","set-up failed":"asetus epäonnistui","setting up…":"asetetaan…","stopped":"keskeytti","stopped at {0}":"keskeytti, {0}","time":"aika","time left":"aikaa jäljellä","{0} of {1} ergs ready":"{0}/{1} laitetta valmiina","{0} other phones connected":"{0} muuta puhelinta yhdistetty","athletes: {0}":"urheilijoita: {0}","place":"sija","max cal":"eniten kaloreita","max metres":"eniten metrejä",
-"Athlete's name on the leaderboard?": "Urheilijan nimi tulostaululla?", "Athletes": "Urheilijat", "+ Athlete": "+ Urheilija", "Remove": "Poista", "Name of the athlete or team": "Urheilijan tai joukkueen nimi", "New name": "Uusi nimi", "Athlete's name": "Urheilijan nimi", "Remove {0} from this phone's list? Results stay in the history.": "Poistetaanko {0} tämän puhelimen listalta? Tulokset säilyvät historiassa.", "Athletes show here when their erg is connected.": "Urheilijat näkyvät tässä, kun heidän laitteensa on yhdistetty.", "Tap a name to change it. It changes on the athlete's phone too.": "Vaihda nimi napauttamalla sitä. Se vaihtuu myös urheilijan puhelimessa.", "Setup": "Asetukset", "WOD": "WOD", "Install": "Asennus", "ERGGrind is installed on this phone.": "ERGGrind on asennettu tähän puhelimeen.", "Opens full screen from the home screen, like the other Grind apps.": "Avautuu kokoruutuun aloitusnäytöltä, kuten muut Grind-sovellukset.", "Install app": "Asenna sovellus", "In Chrome open the ⋮ menu and choose Install app. In Safari: Share, then Add to Home Screen.": "Avaa Chromessa ⋮-valikko ja valitse Asenna sovellus. Safarissa: Jaa ja sitten Lisää Koti-valikkoon.", "Grind apps": "Grind-sovellukset", "What's new": "Uutta", "Show fewer": "Näytä vähemmän", "Show older versions": "Näytä vanhemmat versiot", "Rep counter – count reps, results, export": "Toistolaskuri – toistot, tulokset, vienti", "Workout timer for coaches": "Treeniajastin valmentajille", "Camera counts your metcon": "Kamera laskee metconin toistot", "Live Concept2 leaderboard": "Concept2-laitteiden live-tulostaulu", "ERGGrind {0} is available": "ERGGrind {0} on saatavilla", "ERGGrind {0}: what's new": "ERGGrind {0}: uutta"
+"Athlete's name on the leaderboard?": "Urheilijan nimi tulostaululla?", "Athletes": "Urheilijat", "+ Athlete": "+ Urheilija", "Remove": "Poista", "Name of the athlete or team": "Urheilijan tai joukkueen nimi", "New name": "Uusi nimi", "Athlete's name": "Urheilijan nimi", "Remove {0} from this phone's list? Results stay in the history.": "Poistetaanko {0} tämän puhelimen listalta? Tulokset säilyvät historiassa.", "Athletes show here when their erg is connected.": "Urheilijat näkyvät tässä, kun heidän laitteensa on yhdistetty.", "Tap a name to change it. It changes on the athlete's phone too.": "Vaihda nimi napauttamalla sitä. Se vaihtuu myös urheilijan puhelimessa.", "Setup": "Asetukset", "WOD": "WOD", "Install": "Asennus", "ERGGrind is installed on this phone.": "ERGGrind on asennettu tähän puhelimeen.", "Opens full screen from the home screen, like the other Grind apps.": "Avautuu kokoruutuun aloitusnäytöltä, kuten muut Grind-sovellukset.", "Install app": "Asenna sovellus", "In Chrome open the ⋮ menu and choose Install app. In Safari: Share, then Add to Home Screen.": "Avaa Chromessa ⋮-valikko ja valitse Asenna sovellus. Safarissa: Jaa ja sitten Lisää Koti-valikkoon.", "Grind apps": "Grind-sovellukset", "What's new": "Uutta", "Show fewer": "Näytä vähemmän", "Show older versions": "Näytä vanhemmat versiot", "Rep counter – count reps, results, export": "Toistolaskuri – toistot, tulokset, vienti", "Workout timer for coaches": "Treeniajastin valmentajille", "Camera counts your metcon": "Kamera laskee metconin toistot", "Live Concept2 leaderboard": "Concept2-laitteiden live-tulostaulu", "ERGGrind {0} is available": "ERGGrind {0} on saatavilla", "ERGGrind {0}: what's new": "ERGGrind {0}: uutta",
+"vihreä kuula": "vihreä kuula", "pieces": "kpl", "Eaten {0}, still to eat {1}": "Syöty {0}, syömättä {1}", "Charity stream": "Hyväntekeväisyyslähetys", "Turn biked calories into food": "Muuta poljetut kalorit ruoaksi", "All ergs count, in every workout and also without one.": "Kaikki laitteet lasketaan, treenissä ja ilman treeniä.", "+1 eaten": "+1 syöty", "Share the stream link": "Jaa lähetyksen linkki", "Open the stream view": "Avaa lähetysnäkymä", "Add the link as a web widget in PRISM Live or as a browser source in OBS.": "Lisää linkki PRISM Liveen Web-widgetiksi tai OBS:ään selainlähteeksi.", "Event settings": "Tapahtuman asetukset", "Title": "Otsikko", "Donation link": "Lahjoituslinkki", "Food": "Herkku", "Goal (kg)": "Tavoite (kg)", "One piece (g)": "Yksi kappale (g)", "kcal in 100 g": "kcal / 100 g", "Add kcal by hand": "Lisää kcal käsin", "Start from zero": "Aloita nollasta", "Waiting for the coach's phone…": "Odotetaan valmentajan puhelinta…", "goal {0} kg": "tavoite {0} kg", "eaten": "syöty", "to eat": "syömättä",
+"lihapiirakka": "lihapiirakka", "korvapuusti": "korvapuusti", "Sponsor": "Sponsori", "Weights and calories are estimates. Weigh a few pieces and check the package.": "Painot ja kalorit ovat arvioita. Punnitse muutama kappale ja tarkista pakkaus."
 };
 const NEWS = [
+ ["0.3.0", ["Charity stream: biked calories turn into a live pile of vihreät kuulat. Add the stream link to PRISM Live or OBS."], ["Hyväntekeväisyyslähetys: poljetut kalorit kasvattavat vihreiden kuulien kasaa livenä. Lisää linkki PRISM Liveen tai OBS:ään."]],
  ["0.2.0", ["Athletes: keep several names on one phone and tap who is on the erg. The coach can change a name too.", "Navigation, updates and installing work like in the other Grind apps."], ["Urheilijat: pidä useita nimiä samassa puhelimessa ja napauta, kuka on laitteella. Myös valmentaja voi vaihtaa nimen.", "Navigointi, päivitykset ja asennus toimivat kuten muissa Grind-sovelluksissa."]],
  ["0.1.0", ["First version: live PM5 data, workouts sent by the coach, WOD Code rooms, results and history."], ["Ensimmäinen versio: PM5:n livedata, valmentajan lähettämät treenit, WOD-koodit, tulokset ja historia."]]
 ];
-const VERSION = "0.2.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
+const VERSION = "0.3.0", KEY = "erggrind", $ = id => document.getElementById(id), qp = new URLSearchParams(location.search);
 const dlog = m => { try { GrindDiag.log(m); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const store = (k, v) => { if (qp.get("stream")) return true; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const W0 = { k: "one", u: "m", v: 2000, n: 5, r: 60, sc: "m", x2: false, clk: "pm" };
 const S = Object.assign({ name: "", names: [], lang: /^fi/i.test(navigator.language || "") ? "fi" : "en", voice: true, beep: true, cd: 10, tab: "erg", code: "", w: W0 }, load(KEY, {}));
 const save = () => store(KEY, S);
-const aid = (() => { let a = load("eg_aid", null); if (!a) { a = Math.random().toString(36).slice(2, 12); store("eg_aid", a); } return a; })();
+const aid = (() => { let a = qp.get("stream") ? null : load("eg_aid", null); if (!a) { a = Math.random().toString(36).slice(2, 12); store("eg_aid", a); } return a; })();
 // athletes who use this phone: the chosen one's name goes on the board
 if (!Array.isArray(S.names)) S.names = []; if (S.name && !S.names.includes(S.name)) S.names.push(S.name);
 const cleanName = n => String(n || "").replace(/\s+/g, " ").trim().slice(0, 20);
@@ -550,7 +572,7 @@ async function connectErg(demo) {
   if (!S.name) { const n = await askText(T("Athlete's name on the leaderboard?")); if (n) setName(n); }
   const tr = demo ? new SimErg(demo, 150 + Math.random() * 90, +qp.get("simx") || 1) : new PM5.Ble();
   try { await tr.pick(); } catch (e) { dlog("pick " + e); if (e.name !== "NotFoundError") { my.err = T("Bluetooth did not open: {0}", e.message || e); } renderErg(); return; }
-  if (erg) erg.drop(); const g = erg = new PM5.Erg(tr); g.log = dlog; g.onchange = () => myTick(); g.onend = r => { if (erg === g) ended(r); };
+  if (erg) erg.drop(); const g = erg = new PM5.Erg(tr); g.log = dlog; g.onchange = () => myTick(); g.oncal = chAdd; if (demo) g.maxRate = 2 * (+qp.get("simx") || 1); g.onend = r => { if (erg === g) ended(r); };
   my.linking = true; renderErg();
   try { await g.connect(); awake(); } catch (e) { dlog("connect " + e); erg = null; my.err = T("Could not connect. Keep the phone near the monitor, open Connect on the PM5 and try again."); g.drop(); my.linking = false; renderErg(); return; }
   await g.until(() => g.m, 4000); my.linking = false; my.sid = 0;
@@ -582,7 +604,7 @@ function mine() {
   if (X.phase === "run" && g.riding && cnow() < X.go - 300) my.early = 1;
   const s = g.lost || !g.on ? 9 : f ? (f.done ? 6 : 7) : my.bad ? 8 : my.setting ? 2 : g.resting ? 5 : g.riding ? 4 : my.sid === X.sid && X.phase !== "idle" && X.phase !== "done" ? 3 : 1;
   const fresh = Date.now() - g.wAt < 4000 && g.speed > .1;
-  return { aid, n: (f ? f.n : S.name) || T("Athlete"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
+  return { ...chLane(), aid, n: (f ? f.n : S.name) || T("Athlete"), m: g.m || "bike", s, sid: X.sid, t: f ? f.t : g.t, d: f ? f.d : g.d, cal: f ? f.cal : g.cal, w: f ? f.watts : fresh ? g.watts : 0, p: f ? (f.d ? per(g.m) * f.t / f.d : 0) : on ? pace : 0, r: f ? f.rate : g.speed > .1 ? g.rate : 0, h: f ? f.hr : g.hr, df: g.df, iv: g.iv, rest: g.resting ? g.rest : 0, ti: f ? f.ti : 0, early: my.early, ivs: f ? f.iv.map(x => [x.t, x.d]).slice(0, 50) : 0 };
 }
 let sentAt = 0, sentS = -1;
 function myTick(force) {
@@ -597,7 +619,8 @@ function onLane(o, peer) {
   if (o.s === 0) { if (lanes[id] && !(lanes[id].t > 0)) delete lanes[id]; draw(); return; }
   if (!lanes[id] && Object.keys(lanes).length >= 40) return;
   const l = lanes[id] || (lanes[id] = { id, ci: freeColor() });
-  const same = o.sid === X.sid; Object.assign(l, { peer, at: Date.now(), n: String(o.n || "?").slice(0, 20), m: MN[o.m] ? o.m : "bike", s: same ? n(o.s, 9) : Math.min(n(o.s, 9), 1), t: same ? n(o.t, 1e6) : 0, d: same ? n(o.d, 1e7) : 0, cal: same ? n(o.cal, 1e6) : 0, w: n(o.w, 5000), p: n(o.p, 6000), r: n(o.r, 300), h: n(o.h, 250), df: n(o.df, 255), iv: n(o.iv, 60), rest: n(o.rest, 6000), ti: n(o.ti, 1e6), early: o.early ? 1 : 0, ivs: Array.isArray(o.ivs) ? o.ivs.slice(0, 50).map(x => [n(x && x[0], 1e6), n(x && x[1], 1e7)]) : l.ivs });
+  chTake(id, o.ev, o.tc);
+  const same = o.sid === X.sid; Object.assign(l, { peer, at: Date.now(), n: String(o.n || "?").slice(0, 20), m: MN[o.m] ? o.m : "bike", s: same ? n(o.s, 9) : Math.min(n(o.s, 9), 1), t: same ? n(o.t, 1e6) : 0, d: same ? n(o.d, 1e7) : 0, cal: same ? n(o.cal, 1e6) : 0, w: n(o.w, 5000), p: n(o.p, 6000), r: n(o.r, 300), h: n(o.h, 250), df: n(o.df, 255), iv: n(o.iv, 60), rest: n(o.rest, 6000), ti: n(o.ti, 1e6), nc: n(o.nc, 1e6), early: o.early ? 1 : 0, ivs: Array.isArray(o.ivs) ? o.ivs.slice(0, 50).map(x => [n(x && x[0], 1e6), n(x && x[1], 1e7)]) : l.ivs });
   if (same && X.phase === "run" && (l.s === 4 || l.s >= 6 && l.s <= 7) && l.t > 0) { const tr = traces[id] || (traces[id] = []), z = tr[tr.length - 1]; if (!z || l.t - z[0] >= 1) tr.push([+l.t.toFixed(1), Math.round(l.d), Math.round(l.w), +l.p.toFixed(1), l.r, l.h, l.cal]); }
   draw();
 }
@@ -714,7 +737,7 @@ function netJoin(code) {
   }
   if (!window.Trystero || !window.RTCPeerConnection) throw new Error("no WebRTC");
   const room = Trystero.joinRoom({ appId: APP_ID, password: "eg-" + code, relayConfig: { urls: RELAYS } }, "wod-" + code), A = {}, pid = c => c && c.peerId !== undefined ? c.peerId : c;
-  for (const n of ["hello", "st", "ping", "pong", "d", "nm"]) A[n] = room.makeAction(n);
+  for (const n of ["hello", "st", "ping", "pong", "d", "nm", "ch"]) A[n] = room.makeAction(n);
   return { send: (a, d, to) => { try { const r = A[a].send(d, to ? { target: to } : undefined); r && r.catch && r.catch(() => { }); } catch (e) { } }, on: (a, f) => A[a].onMessage((d, c) => { try { f(d, pid(c)); } catch (e) { console.warn(e); } }), onJoin: f => room.onPeerJoin(c => f(pid(c))), onLeave: f => room.onPeerLeave(c => f(pid(c))), onErr: f => { if (room.onError) room.onError(f); }, leave: () => { try { room.leave(); } catch (e) { } } };
 }
 const Wod = {
@@ -733,11 +756,12 @@ const Wod = {
     n.on("ping", (d, p) => { if (this.role === "coach" && d) { this.seen[p] = Date.now(); n.send("pong", { t: d.t, tc: Date.now() }, p); } });
     n.on("pong", (d, p) => { if (p !== this.coach || !d) return; const t = Date.now(), rtt = t - d.t; if (!(rtt >= 0 && rtt < 10000) || !isFinite(d.tc)) return; if (!this.best || rtt <= this.best.rtt * 1.5 || t - this.best.at > 60000) { this.best = { rtt, at: t }; off = d.tc - (d.t + rtt / 2); } });
     n.on("st", (m, p) => this.onSt(m, p)); n.on("d", (d, p) => onLane(d, p));
+    n.on("ch", (d, p) => { if (this.role === "athlete" && p === this.coach) chHear(d); });
     n.on("nm", (d, p) => { if (this.role === "athlete" && p === this.coach && d && d.aid === aid) renameMe(d.n); });   // the coach names the athlete on this erg
     n.onJoin(p => { this.peers.add(p); dlog("peer in, relays " + this.relays()); role === "coach" ? this.publish(p) : hello(p); myTick(true); renderWod(); });
     n.onLeave(p => { this.peers.delete(p); delete this.seen[p]; if (p === this.coach) this.coach = null; renderWod(); draw(); });
     this.timer = setInterval(() => {
-      if (role === "coach") { if (++this.k % 3 === 0) this.publish(); }
+      if (role === "coach") { if (++this.k % 3 === 0) this.publish(); chSend(true); }
       else if (this.coach && Date.now() - this.heard < 14000) n.send("ping", { t: Date.now() }, this.coach);
       else { this.coach = null; hello(); if (Date.now() - this.at > 15000) { const s = this.last; this.connect(code, role); this.last = s; return; } }
       renderWod();
@@ -758,10 +782,122 @@ const Wod = {
     if (JSON.stringify(n) !== JSON.stringify(X)) setX(n); else if (n.phase !== "idle" && n.phase !== "done" && erg && erg.on && my.sid !== n.sid) programMine();
   },
   leaveNet() { clearInterval(this.timer); if (this.net) { const n = this.net; this.net = null; n.leave(); } },
-  leave() { if (this.role === "coach") this.send("st", { app: "erggrind", v: 1, end: 1, x: X, sent: Date.now() }); else this.bye(); const n = this.net; this.net = null; clearInterval(this.timer); setTimeout(() => n && n.leave(), 400); this.role = this.code = ""; this.coach = null; off = 0; S.code = ""; save(); for (const k in lanes) if (k !== aid) delete lanes[k]; X = Object.assign({}, X, { phase: X.phase === "done" ? "done" : "idle" }); try { history.replaceState(null, "", location.pathname + (LOCAL ? "?net=local" : "")); } catch (e) { } renderAll(); }
+  leave() { CV = null; if (this.role === "coach") this.send("st", { app: "erggrind", v: 1, end: 1, x: X, sent: Date.now() }); else this.bye(); const n = this.net; this.net = null; clearInterval(this.timer); setTimeout(() => n && n.leave(), 400); this.role = this.code = ""; this.coach = null; off = 0; S.code = ""; save(); for (const k in lanes) if (k !== aid) delete lanes[k]; X = Object.assign({}, X, { phase: X.phase === "done" ? "done" : "idle" }); try { history.replaceState(null, "", location.pathname + (LOCAL ? "?net=local" : "")); } catch (e) { } renderAll(); }
 };
 let hid = 0; document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { hid = Date.now(); return; } if (erg || X.phase === "run") awake(); if (Wod.net && Date.now() - hid > 5000) Wod.connect(Wod.code, Wod.role); });
 
+/* ================= charity ride: every biked calorie becomes food in a pile =================
+   Each phone counts the calories its own erg adds, whatever the workout, and sends its running total. The coach's phone adds the
+   phones up, keeps the event and tells everyone. ?stream=CODE is the picture for the live stream (web widget in PRISM Live or OBS). */
+const STREAM = qp.get("stream") || "";
+const EV0 = { on: false, ev: "", title: "", link: "", goal: 25, kind: "kuula", sponsor: "", food: "", g: 10, k: 359, eaten: 0, base: 0, by: {} };   // goal kg, g grams of one piece, k kcal in 100 g, base kcal added by hand
+const FOODS = { kuula: ["vihreä kuula", 10, 359], piirakka: ["lihapiirakka", 120, 285], pulla: ["korvapuusti", 70, 334] };   // name, g of one, kcal in 100 g: starting points, the coach corrects them
+let CE = null, CS = null, CV = null, chAt = 0;                      // CE the coach's event, CS what this phone has biked, CV what the coach says
+const chNum = (x, a, b, d) => { x = +x; return isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
+const chWhole = () => CE.base + Object.values(CE.by).reduce((s, x) => s + x.b + x.l, 0);
+const chView = () => isCoach() ? CE.on ? { on: 1, ev: CE.ev, title: CE.title, link: CE.link, goal: CE.goal, kind: CE.kind, sponsor: CE.sponsor, food: CE.food || T(FOODS[CE.kind][0]), g: CE.g, k: CE.k, eaten: CE.eaten, cal: chWhole() } : null : CV;
+const chKg = (v, cal) => cal / v.k / 10;                            // kcal -> kg of food
+function chInit() { CE = Object.assign({}, EV0, load("eg_event", {})); if (!FOODS[CE.kind]) CE.kind = "kuula"; if (!CE.by || typeof CE.by !== "object") CE.by = {}; CS = Object.assign({ ev: "", tc: 0, by: {} }, load("eg_mycal", {})); }
+const chSave = () => store("eg_event", CE);
+function chMine() { const v = chView(); if (!v) return null; if (CS.ev !== v.ev) { CS = { ev: v.ev, tc: 0, by: {} }; store("eg_mycal", CS); } return CS; }
+function chAdd(c) { const m = chMine(); if (!m || !(c > 0)) return; m.tc += c; m.by[S.name] = (m.by[S.name] || 0) + c; store("eg_mycal", m); }   // saved at once, so a reload loses nothing
+function chLane() { const m = chMine(); return m ? { ev: m.ev, tc: m.tc, nc: m.by[S.name] || 0 } : {}; }
+function chTake(id, ev, tc) {                                       // coach: a phone's running total; it only drops if that phone lost its memory
+  if (!isCoach() || !CE.on || ev !== CE.ev) return; tc = chNum(tc, 0, 1e6, 0); const x = CE.by[id] || (CE.by[id] = { b: 0, l: 0 }); if (tc === x.l) return;
+  if (tc < x.l) x.b += x.l; x.l = tc; chSave(); chSend(); chStat();
+}
+function chSend(force) { if (Wod.role !== "coach") return; if (!force && Date.now() - chAt < 400) return; chAt = Date.now(); Wod.send("ch", chView() || { on: 0 }); }
+function chHear(m) {                                                // everyone else: the event as the coach tells it
+  if (!m || !m.on || typeof m.ev !== "string") CV = null;
+  else CV = { on: 1, ev: m.ev.slice(0, 12), title: String(m.title || "").slice(0, 60), link: String(m.link || "").slice(0, 80), food: String(m.food || "").slice(0, 30), sponsor: String(m.sponsor || "").slice(0, 60), kind: FOODS[m.kind] ? m.kind : "kuula", goal: chNum(m.goal, .01, 1e4, 25), g: chNum(m.g, .1, 1e4, 10), k: chNum(m.k, 1, 900, 359), eaten: chNum(m.eaten, 0, 1e7, 0), cal: chNum(m.cal, 0, 1e8, 0) };
+  chStat();
+}
+const nf = (x, d) => x.toLocaleString(S.lang === "fi" ? "fi-FI" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+function chLine(v) { const kg = chKg(v, v.cal), n = Math.floor(kg * 1000 / v.g + 1e-9); return { kg, n, left: Math.max(0, n - v.eaten) }; }
+function chStat() {
+  const v = chView(), e = $("chStat"); if (!e || !v) return; const x = chLine(v);
+  paint(e, `<div class="tiles"><div class="tile"><b>${nf(x.kg, 2)}</b><span>kg / ${nf(v.goal, v.goal % 1 ? 1 : 0)} kg</span></div><div class="tile"><b>${nf(x.n, 0)}</b><span>${T("pieces")}</span></div><div class="tile"><b>${nf(v.cal, 0)}</b><span>kcal</span></div></div><p class="note">${T("Eaten {0}, still to eat {1}", nf(v.eaten, 0), nf(x.left, 0))}</p>`);
+}
+function renderChar() {
+  const c = $("charCard"); c.style.display = isCoach() ? "" : "none"; if (!isCoach()) return;
+  const f = (id, l, v, mode) => `<div class="fld"><span>${l}</span><input type="text" id="${id}" ${mode ? 'inputmode="decimal"' : 'style="width:55%"'} value="${esc(v)}"></div>`;
+  c.innerHTML = `<h2>${T("Charity stream")}</h2><label class="sw"><span>${T("Turn biked calories into food")}<br><span class="note">${T("All ergs count, in every workout and also without one.")}</span></span><input type="checkbox" id="chOn" ${CE.on ? "checked" : ""}></label>` + (CE.on ? `<div id="chStat"></div>
+    <div class="row"><button class="p" data-eat="1">${T("+1 eaten")}</button><button data-eat="5">+5</button><button data-eat="-1">−1</button></div>
+    <div class="row"><button id="chShare">${T("Share the stream link")}</button><button id="chOpen">${T("Open the stream view")}</button></div><p class="note">${T("Add the link as a web widget in PRISM Live or as a browser source in OBS.")}</p>
+    <details><summary class="note">${T("Event settings")}</summary><div class="seg" id="chKind">${Object.keys(FOODS).map(k => `<button data-v="${k}" class="${CE.kind === k ? "sel" : ""}">${T(FOODS[k][0])}</button>`).join("")}</div><p class="note">${T("Weights and calories are estimates. Weigh a few pieces and check the package.")}</p>${f("chTitle", T("Title"), CE.title)}${f("chSponsor", T("Sponsor"), CE.sponsor)}${f("chLink", T("Donation link"), CE.link)}${f("chFood", T("Food"), CE.food || T(FOODS[CE.kind][0]))}${f("chGoal", T("Goal (kg)"), CE.goal, 1)}${f("chG", T("One piece (g)"), CE.g, 1)}${f("chK", T("kcal in 100 g"), CE.k, 1)}${f("chBase", T("Add kcal by hand"), CE.base, 1)}<div class="row"><button class="stop" id="chNew">${T("Start from zero")}</button></div></details>` : "");
+  const num = s => parseFloat(String(s).replace(/\s/g, "").replace(",", ".")), up = o => { Object.assign(CE, o); chSave(); chSend(true); chStat(); };
+  $("chOn").onchange = e => { up({ on: e.target.checked, ev: CE.ev || Math.random().toString(36).slice(2, 10) }); renderChar(); myTick(true); };
+  if (!CE.on) return;
+  for (const [id, k, n] of [["chTitle", "title", 60], ["chSponsor", "sponsor", 60], ["chLink", "link", 80], ["chFood", "food", 30]]) $(id).onchange = e => up({ [k]: e.target.value.trim().slice(0, n) });
+  for (const [id, k, a, b] of [["chGoal", "goal", .01, 1e4], ["chG", "g", .1, 1e4], ["chK", "k", 1, 900], ["chBase", "base", 0, 1e7]]) $(id).onchange = e => { up({ [k]: chNum(num(e.target.value), a, b, CE[k]) }); e.target.value = CE[k]; };
+  $("chKind").onclick = e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.v; up({ kind: k, food: "", g: FOODS[k][1], k: FOODS[k][2] }); renderChar(); c.querySelector("details").open = true; };
+  c.querySelectorAll("[data-eat]").forEach(b => b.onclick = () => up({ eaten: Math.max(0, CE.eaten + +b.dataset.eat) }));
+  const url = () => location.origin + location.pathname + "?stream=" + Wod.code + "&lang=" + S.lang + (LOCAL ? "&net=local" : "") + (qp.get("relay") ? "&relay=" + encodeURIComponent(qp.get("relay")) : "");
+  const room = () => { if (Wod.role !== "coach") Wod.host(); };
+  $("chShare").onclick = e => { room(); share(url(), e.target); }; $("chOpen").onclick = () => { room(); window.open(url(), "_blank"); };
+  $("chNew").onclick = e => arm(e.target, () => { up({ ev: Math.random().toString(36).slice(2, 10), by: {}, base: 0, eaten: 0 }); renderChar(); myTick(true); });
+  chStat();
+}
+
+/* ---- the stream picture: transparent, a jar of kuulat that fills as people bike ---- */
+const Pile = {
+  shown: 0, n: 0, fall: [], spots: [], key: "",
+  sprite(r, kind) {                                               // drawn here: sugar-coated green jelly, meat pie or cinnamon bun, four of each
+    const px = Math.max(4, Math.ceil(r * 2 * this.dpr)), blob = (g, R, f) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, d = R * f(a); g.lineTo(R + Math.cos(a) * d, R + Math.sin(a) * d); } g.closePath(); };
+    return [0, 1, 2, 3].map(s => {
+      const c = document.createElement("canvas"); c.width = c.height = px; const g = c.getContext("2d"), R = px / 2, rad = (...st) => { const q = g.createRadialGradient(R * .7, R * .6, R * .1, R, R, R); st.forEach(([o, k]) => q.addColorStop(o, k)); return q; };
+      if (kind === "kuula") {
+        const h = 96 + s * 4, l = 34 + s * 2; g.fillStyle = rad([0, `hsl(${h - 10} 72% ${l + 32}%)`], [.55, `hsl(${h} 68% ${l + 6}%)`], [1, `hsl(${h + 8} 72% ${l - 16}%)`]); g.beginPath(); g.arc(R, R, R * .97, 0, 7); g.fill(); g.globalCompositeOperation = "source-atop"; g.fillStyle = "#ffffff70";
+        for (let i = 0, m = Math.min(90, px * 1.5); i < m; i++) { const a = Math.random() * 7, d = Math.sqrt(Math.random()) * R; g.fillRect(R + Math.cos(a) * d, R + Math.sin(a) * d, Math.max(.7, px / 40), Math.max(.7, px / 40)); }
+        return c;
+      }
+      g.translate(R, R); g.rotate([-.5, .35, -.1, .7][s]); g.translate(-R, -R); const l = s * 2;
+      if (kind === "piirakka") {                                  // a half-moon meat pie, fried golden, with a crimped edge
+        g.translate(0, R * .28); g.scale(1, .82); const half = (k, n) => { g.beginPath(); g.moveTo(R - R * k, R * 1.2); for (let i = 0; i <= 40; i++) { const a = Math.PI + i / 40 * Math.PI; g.lineTo(R + Math.cos(a) * R * k * (1 + n * Math.abs(Math.sin(i * .95))), R * 1.2 + Math.sin(a) * R * 1.15 * k * (1 + n * Math.abs(Math.sin(i * .95)))); } g.quadraticCurveTo(R, R * 1.55, R - R * k, R * 1.2); g.closePath(); };
+        half(.93, .05); g.fillStyle = `hsl(28 66% ${32 + l}%)`; g.fill(); half(.8, 0); g.fillStyle = rad([0, `hsl(37 78% ${64 + l}%)`], [.6, `hsl(31 70% ${48 + l}%)`], [1, `hsl(26 66% ${36 + l}%)`]); g.fill();
+        g.strokeStyle = "#5a2c0c80"; g.lineWidth = Math.max(.6, px / 45); for (let i = 1; i < 12; i++) { const a = Math.PI + i / 12 * Math.PI; g.beginPath(); g.moveTo(R + Math.cos(a) * R * .8, R * 1.2 + Math.sin(a) * R * .92); g.lineTo(R + Math.cos(a) * R * .92, R * 1.2 + Math.sin(a) * R * 1.06); g.stroke(); }
+      } else {                                                    // a cinnamon bun: swirl and pearl sugar
+        blob(g, R, a => .92 + .04 * Math.sin(a * 3 + s)); g.fillStyle = rad([0, `hsl(35 76% ${62 + l}%)`], [.65, `hsl(29 68% ${46 + l}%)`], [1, `hsl(24 64% ${32 + l}%)`]); g.fill();
+        g.strokeStyle = "#5b2a0cc0"; g.lineWidth = Math.max(.8, px / 16); g.lineCap = "round"; g.beginPath(); for (let i = 0; i < 70; i++) { const a = i * .24, d = R * (.06 + i * .0105); g.lineTo(R + Math.cos(a) * d, R + Math.sin(a) * d); } g.stroke();
+        g.fillStyle = "#fffdf6"; for (let i = 0; i < 16; i++) { const a = i * 2.4 + s, d = R * (.2 + (i % 5) * .13), k = Math.max(.9, px / 17); g.fillRect(R + Math.cos(a) * d, R + Math.sin(a) * d, k, k * .8); }
+      }
+      return c;
+    });
+  },
+  setup(v) {                                                      // where each piece rests: rows from the bottom, sized so that the goal fills the jar
+    const cv = $("pile"), W = cv.clientWidth, H = cv.clientHeight, goal = Math.max(1, Math.min(6000, Math.round(v.goal * 1000 / v.g))), key = [W, H, goal, v.kind].join(); if (key === this.key || !W || !H) return; this.key = key;
+    this.dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * this.dpr; cv.height = H * this.dpr; this.scale = v.goal * 1000 / v.g / goal;
+    const big = { kuula: 1, pulla: 1.12, piirakka: 1.5 }[v.kind], pad = 7, w = W - pad * 2, top = H * .1; let r = Math.min(w / 2, Math.sqrt(w * (H - top) * .86 / (goal * Math.PI))); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const lay = r => { const o = [], cols = Math.max(1, Math.floor(w / (2 * r))), gap = w / cols; for (let j = 0; H - pad - r - j * r * 1.74 > r; j++) { const odd = j % 2 && cols > 1; for (let i = 0; i < cols - (odd ? 1 : 0); i++) o.push({ x: pad + gap * (i + .5 + (odd ? .5 : 0)) + (rnd() - .5) * r * .2, y: H - pad - r - j * r * 1.74 + (rnd() - .5) * r * .2, o: j + rnd() * .9, s: rnd() * 4 | 0 }); } return o; };
+    for (let i = 0; i < 90; i++) { const o = lay(r).map(p => Object.assign(p, { o: p.o + Math.min(26, H / r / 7) * Math.pow(Math.abs(p.x - W / 2) / (w / 2), 1.6) })).sort((a, b) => a.o - b.o); if (o.length >= goal && o.slice(0, goal).every(p => p.y > top)) { this.spots = o; break; } r *= .98; this.spots = o; }
+    r *= big; this.r = r; this.img = this.sprite(r, v.kind); this.bg = document.createElement("canvas"); this.bg.width = cv.width; this.bg.height = cv.height; const had = Math.min(this.n, this.spots.length); this.n = had; this.fall = []; for (let i = 0; i < had; i++) this.put(this.spots[i]); this.draw();
+  },
+  put(p) { this.bg.getContext("2d").drawImage(this.img[p.s], (p.x - this.r) * this.dpr, (p.y - this.r) * this.dpr); },
+  draw() { const cv = $("pile"), g = cv.getContext("2d"), k = this.dpr; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(this.bg, 0, 0); for (const f of this.fall) g.drawImage(this.img[f.p.s], (f.p.x - this.r) * k, (f.y - this.r) * k); },
+  step(v, dt) {
+    this.setup(v); if (!this.bg) return; const want = Math.min(this.spots.length, Math.floor(chKg(v, this.shown) * 1000 / v.g / this.scale + 1e-9));
+    if (want < this.n) { this.n = want; this.fall = []; this.bg.getContext("2d").clearRect(0, 0, this.bg.width, this.bg.height); for (let i = 0; i < want; i++) this.put(this.spots[i]); this.draw(); return; }
+    this.due = Math.min(want - this.n, (this.due || 0) + dt * Math.max(8, (want - this.n) / 1.5)); while (this.due >= 1 && this.n < want && this.fall.length < 160) { this.due--; const p = this.spots[this.n++]; this.fall.push({ p, y: -this.r - Math.random() * 40, v: 60 }); }
+    if (!this.fall.length) return; const H = $("pile").clientHeight;
+    this.fall = this.fall.filter(f => { f.v += H * 2.4 * dt; f.y += f.v * dt; if (f.y >= f.p.y) { this.put(f.p); return false; } return true; }); this.draw();
+  }
+};
+function streamDraw() {
+  const v = CV, on = !!v && Wod.role; $("stream").classList.toggle("wait", !on); if (!on) { paint($("stMsg"), `<b>ERGGrind</b> ${T("Waiting for the coach's phone…")}`); return; }
+  const cal = Pile.shown, kg = chKg(v, cal), x = chLine(v), one = chKg(v, 1) * 1000 / v.g, part = (kg * 1000 / v.g) % 1;
+  paint($("stTitle"), esc(v.title)); paint($("stSponsor"), v.sponsor ? `${T("Sponsor")}: <b>${esc(v.sponsor)}</b>` : ""); $("stSponsor").style.display = v.sponsor ? "" : "none"; $("stTitle").style.display = v.title ? "" : "none";
+  paint($("stKg"), `${nf(kg, kg < 100 ? 3 : 2)}<small> kg</small>`); paint($("stGoal"), `${T("goal {0} kg", nf(v.goal, v.goal % 1 ? 1 : 0))} · ${nf(Math.min(100, kg / v.goal * 100), 0)} %`);
+  $("stBar").style.width = Math.min(100, kg / v.goal * 100).toFixed(2) + "%";
+  paint($("stSub"), `<span><b>${nf(x.n, 0)}</b> ${T("pieces")}</span><span><b>${nf(cal, 0)}</b> kcal</span><span><b>${nf(v.eaten, 0)}</b> ${T("eaten")}</span><span><b>${nf(x.left, 0)}</b> ${T("to eat")}</span>`);
+  $("stream").classList.toggle("bake", v.kind !== "kuula"); paint($("stFood"), esc(v.food)); $("stNext").style.background = `conic-gradient(var(--fc) ${(part * 360).toFixed(0)}deg,#ffffff2e 0)`; $("stLink").textContent = v.link; $("stLink").style.display = v.link ? "" : "none";
+  const ls = Object.values(lanes).filter(l => Date.now() - l.at < 8000 && l.s && l.s < 9).sort((a, b) => b.w - a.w || a.ci - b.ci).slice(0, 8);
+  paint($("stWho"), ls.map(l => `<div><b>${esc(l.n)}</b><span>${l.w ? Math.round(l.w) + " W" : "–"}</span><span>${Math.round(l.nc || 0)} kcal</span></div>`).join(""));
+}
+function streamStart() {
+  document.body.classList.add("stream"); if (qp.get("bg")) document.documentElement.style.background = document.body.style.background = { green: "#00ff00", dark: "#0b0d10" }[qp.get("bg")] || "#0b0d10"; if (["fi", "en"].includes(qp.get("lang"))) S.lang = qp.get("lang");
+  Wod.join(STREAM); let last = performance.now(), first = true, slow = 0;
+  const f = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; if (CV) { if (first) { first = false; Pile.shown = CV.cal; } const d = CV.cal - Pile.shown; Pile.shown = Math.abs(d) < .02 || d < 0 ? CV.cal : Pile.shown + d * Math.min(1, dt * 1.5); Pile.step(CV, dt); } if (now - slow > 100) { slow = now; streamDraw(); } requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
 /* ================= screens ================= */
 const ST = () => ["", T("connected"), T("setting up…"), T("ready"), "", T("rest"), T("finished"), T("stopped"), T("set-up failed"), T("Bluetooth lost")];
 function board(w, big) {
@@ -825,7 +961,7 @@ function renderWod() {
   paint($("wodCard"), h);
   const b = $("wodBadge"); b.style.display = Wod.role && $("runPill").style.display === "none" ? "inline-flex" : "none"; $("ver").style.display = Wod.role ? "none" : ""; b.textContent = (Wod.role === "coach" ? T("COACH") : T("ATHLETE")) + " " + Wod.code + (Wod.role === "coach" ? " · " + Wod.peers.size : Wod.coach ? " ✓" : " …");
 }
-function openLive() { $("live").classList.add("on"); awake(); drawLive(); }
+function openLive() { if (STREAM) return; $("live").classList.add("on"); awake(); drawLive(); }
 function closeLive() { $("live").classList.remove("on"); }
 function drawLive() {
   if (!$("live").classList.contains("on")) return; const w = X.w, l = lanes[aid], left = (X.go - cnow()) / 1000, run = X.phase === "run", cd = run && left > 0;
@@ -893,7 +1029,7 @@ function renderPrefs() {
 function renderAll() {
   document.documentElement.lang = S.lang; for (const [t, n] of [["erg", "WOD"], ["res", "Results"], ["hist", "History"], ["wod", "WOD Code"], ["set", "Setup"]]) $("tb_" + t).textContent = T(n); $("lvClose").textContent = T("Close"); if (!$("lvEnd").classList.contains("armed")) $("lvEnd").textContent = T("End"); $("boardLive").textContent = T("Live screen");
   for (const k in APPS) { const e = $("app" + k); if (APPS[k][0]) e.href = APPS[k][0]; e.querySelector("div>small").textContent = T(APPS[k][1]); }
-  renderErg(); renderRoom(); if (!$("woBox").contains(document.activeElement) || document.activeElement.tagName !== "INPUT") renderSetup(); renderBtns(); renderWod(); renderPrefs(); renderRes(); renderHist(); drawLive();
+  renderErg(); renderRoom(); if (!$("woBox").contains(document.activeElement) || document.activeElement.tagName !== "INPUT") renderSetup(); renderBtns(); renderWod(); if (!$("charCard").contains(document.activeElement)) renderChar(); renderPrefs(); renderRes(); renderHist(); drawLive();
 }
 /* update notice, as in REPGrind and WODGrind: never during a workout; Later hides it until the next version */
 const vNum = v => String(v).split(/[.-]/).map(Number), vNewer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -915,11 +1051,12 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   const fresh = seen && seen !== VERSION ? NEWS.filter(([v]) => vNewer(v, seen) && !vNewer(v, VERSION)) : [];
   if (fresh.length) setTimeout(() => { if (X.phase !== "run") ask(T("ERGGrind {0}: what's new", VERSION) + "\n\n" + fresh.map(([, en, fi]) => (S.lang === "fi" ? fi : en).map(x => "• " + x).join("\n")).join("\n")); }, 1200); }
 
+chInit(); if (STREAM) S.voice = S.beep = false;
 dlog("ERGGrind v" + VERSION);
 $("ver").textContent = "v" + VERSION;
 { const o = load("eg_x", null); if (o && S.code && Date.now() - o.at < 3 * 3600e3) { X = { sid: o.sid, phase: o.phase, w: cleanW(o.w), go: o.go }; if (X.phase === "run" && X.go < Date.now()) [3, 2, 1, 0].forEach(n => cued.add(n)); } }
 renderAll(); showTab(["erg", "res", "hist", "wod", "set"].includes(S.tab) ? S.tab : "erg");
-if (qp.get("wod")) Wod.join(qp.get("wod")); else if (S.code) Wod.host(S.code);
+if (STREAM) streamStart(); else if (qp.get("wod")) Wod.join(qp.get("wod")); else if (S.code) Wod.host(S.code);
 if (qp.get("demo") && MN[qp.get("demo")]) { S.name = S.name || qp.get("name") || "Demo"; connectErg(qp.get("demo")); }
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
