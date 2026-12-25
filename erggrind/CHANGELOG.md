@@ -1,7 +1,7 @@
 # Changelog
 
 ## v0.3.0
-- Charity stream: every calorie on every erg turns into food. The coach sets the goal, food and pieces eaten; `?stream=CODE` is a transparent picture for PRISM Live or OBS.
+- Charity stream: every calorie on every erg turns into food. The coach sets the target in calories or kilos, the food and pieces eaten; `?stream=CODE` is a transparent picture for PRISM Live or OBS.
 
 ## v0.2.0
 - Athletes: several names per phone, tap who is on the erg; the coach can change a name from the WOD Code tab.
