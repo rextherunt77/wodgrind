@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>ERGGrind</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<meta name="description" content="Live leaderboard for Concept2 BikeErg, RowErg and SkiErg. The coach sets the workout on every PM5 and starts it from one phone.">
+<meta property="og:title" content="ERGGrind: join the workout">
+<meta property="og:description" content="Open the link on the phone at your erg.">
+<!-- built by tools/build.py from src/ -->
+<style>
+/*{{base.css}}*/
+/*{{app.css}}*/
+</style></head>
+<body>
+<header><h1><img src="icons/erggrind-icon.svg" width="26" height="26" alt="" style="margin-right:7px"><span class="wm">ERG<b>GRIND</b></span>&nbsp;<small id="ver" style="color:var(--mut);font-weight:500;letter-spacing:0"></small></h1><button id="wodBadge"></button></header>
+<div id="updBar"><b id="updT"></b><div class="ub"><button id="updGo" class="p"></button><button id="updLater"></button></div></div>
+<section class="pane" data-t="erg">
+  <div class="card" id="ergCard"></div>
+  <div class="card" id="boardCard"><div id="boardBox"></div><div class="row"><button id="boardLive"></button></div></div>
+  <div class="card" id="woCard"><div id="woBox"></div><div id="woBtn"></div></div>
+</section>
+<section class="pane" data-t="res"><div class="card" id="resCard"></div></section>
+<section class="pane" data-t="hist"><div class="card" id="bestCard"></div><div class="card" id="histCard"></div></section>
+<section class="pane" data-t="wod"><div class="card" id="wodCard"></div></section>
+<section class="pane" data-t="set"><div class="card" id="prefCard"></div><div class="card" id="helpCard"></div><div class="card" id="bugCard"></div></section>
+<div id="live"><div id="lvTop"><span id="lvT"></span><span id="lvClk"></span></div><div id="lvBody"><div id="lvMe"></div><div id="lvBd"></div></div><div id="lvCd"></div><div id="lvBtn"><button id="lvClose"></button><button id="lvEnd" class="stop"></button></div></div>
+<div id="dlg"><div class="dbox"><p id="dlgT"></p><input type="text" id="dlgI" maxlength="20" style="width:100%;margin-bottom:12px"><div class="dl2"><button id="dlgNo"></button><button class="p" id="dlgOk">OK</button></div></div></div>
+<nav id="tabbar">
+  <button data-t="erg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg><span id="tb_erg"></span></button>
+  <button data-t="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7z"/></svg><span id="tb_res"></span></button>
+  <button data-t="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8M3.5 3.5V8H8M12 7.5V12l3 2"/></svg><span id="tb_hist"></span></button>
+  <button data-t="wod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span id="tb_wod"></span></button>
+  <button data-t="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span id="tb_set"></span></button>
+</nav>
+<script>window.GRIND_APP="eg";</script>
+<script>/*{{diag.js}}*/</script>
+<script>/*{{trystero.js}}*/</script>
+<script>
+/*{{pm5.js}}*/
+/*{{sim.js}}*/
+/*{{fi.js}}*/
+/*{{app.js}}*/
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
